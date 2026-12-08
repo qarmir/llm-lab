@@ -42,7 +42,7 @@ Docker Compose and Buildx are required to build the images. If the images are al
 
 The UI listens on `0.0.0.0:8080`, the control API on `0.0.0.0:8001`, and models publish `0.0.0.0:8000` when requested. Compose starts only the manager and UI. The manager uses the host Docker socket to launch sibling inference containers; `docker compose down` does not stop those inference containers. Prepare inference images and weights separately on the host. The Compose build contexts exclude weights and caches.
 
-The defaults match the lab host. Override `LAB_UID`, `LAB_GID`, and `DOCKER_SOCKET_GID` if the local account or Docker socket group differs. The manager mounts `/mnt/llm/models`, `/mnt/llm/huggingface`, and `/mnt/llm/vendor/inkling-vllm-3090` read-only at the same paths as on the host. It does not mount the host home directory. For a parallel smoke test, override `MANAGER_PORT`, `UI_PORT`, and `INFERENCE_PORT` together to three free ports.
+The defaults match the lab host. Override `LAB_UID`, `LAB_GID`, and `DOCKER_SOCKET_GID` if the local account or Docker socket group differs. The manager mounts `/mnt/llm/models`, `/mnt/llm/huggingface`, and `/mnt/llm/vendor/inkling-vllm-3090` read-only at the same paths as on the host. It does not mount the host home directory. Compose uses fixed service ports to avoid accidentally starting a parallel manager on the same GPUs.
 
 ## Web UI without Compose
 

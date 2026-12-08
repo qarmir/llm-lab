@@ -13,7 +13,7 @@ services:
     group_add:
       - "${DOCKER_SOCKET_GID:-111}"
 
-    command: ["python", "-m", "model_manager", "--bind", "0.0.0.0", "--port", "${MANAGER_PORT:-8001}", "--inference-port", "${INFERENCE_PORT:-8000}"]
+    command: ["python", "-m", "model_manager", "--bind", "0.0.0.0", "--port", "8001", "--inference-port", "8000"]
     volumes:
       - type: bind
         source: /var/run/docker.sock
@@ -40,7 +40,7 @@ services:
         bind:
           create_host_path: false
     healthcheck:
-      test: ["CMD", "python", "-c", "import subprocess,urllib.request; subprocess.run(['docker','info'],stdout=subprocess.DEVNULL,check=True,timeout=4); urllib.request.urlopen('http://127.0.0.1:${MANAGER_PORT:-8001}/models',timeout=3).close()"]
+      test: ["CMD", "python", "-c", "import subprocess,urllib.request; subprocess.run(['docker','info'],stdout=subprocess.DEVNULL,check=True,timeout=4); urllib.request.urlopen('http://127.0.0.1:8001/models',timeout=3).close()"]
       interval: 15s
       timeout: 8s
       retries: 3
@@ -53,9 +53,9 @@ services:
     init: true
     restart: unless-stopped
     environment:
-      UI_PORT: "${UI_PORT:-8080}"
-      MANAGER_PORT: "${MANAGER_PORT:-8001}"
-      INFERENCE_PORT: "${INFERENCE_PORT:-8000}"
+      UI_PORT: "8080"
+      MANAGER_PORT: "8001"
+      INFERENCE_PORT: "8000"
     depends_on:
       manager:
         condition: service_healthy
