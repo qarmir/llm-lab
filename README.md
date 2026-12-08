@@ -4,6 +4,12 @@ LLM Lab is a self-hosted toolkit for running and switching between local languag
 
 Use the web UI or control API to select a model and check when it's ready. The manager serves one model at a time, and clients can take out a temporary lease to prevent a model switch in the middle of a run. The repository also includes launchers and local evaluation scripts for comparing models on the same hardware.
 
+## Add a model with a coding agent
+
+[LLM Lab Model Onboarding](skills/llm-lab-model-onboarding/SKILL.md) is a portable Agent Skill for discovering Hugging Face variants, selecting an inference engine, and preparing, tuning, and validating a model-specific Docker launcher. Copy or symlink the entire `skills/llm-lab-model-onboarding/` directory into your harness's skill discovery path. If your harness does not load skills, ask the agent to read `SKILL.md` directly.
+
+Example request: “Use `llm-lab-model-onboarding` to add `publisher/model` to this checkout. Compare the official weights and available quantizations and show me the plan before downloading anything or stopping a running service.”
+
 ## Repository layout
 
 - `launchers/docker/`: Docker-based model launchers. Each script defines its own image, model, and runtime settings.
