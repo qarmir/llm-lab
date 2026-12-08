@@ -1,0 +1,8 @@
+{
+  "name": "llm-lab-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {"build": "tsc --noEmit && vite build", "dev": "vite --host 127.0.0.1 --port 8080 --strictPort", "start": "node server.mjs", "test": "node --test"},
+  "dependencies": {"react": "19.1.1", "react-dom": "19.1.1"},
+  "devDependencies": {"@types/react": "19.1.10", "@types/react-dom": "19.1.7", "typescript": "5.9.2", "vite": "6.4.6"}
+}

@@ -1,0 +1,33 @@
+* { box-sizing: border-box; }
+:root { color-scheme: dark; background: #111411; color: #e8eee6; font: 16px/1.5 "Segoe UI", sans-serif; --border:#374338; --muted:#a9b5a6; --green:#b8e486; }
+body { margin:0; }
+main { width:min(940px, 100% - 36px); margin: clamp(26px, 6vw, 72px) auto; }
+header, .slot, .registry li, .controls { display:flex; justify-content:space-between; align-items:center; gap:16px; }
+header { margin-bottom:24px; }
+h1,h2,p { margin:0; }
+h1 { font-size:clamp(26px, 5vw, 38px); letter-spacing:-.04em; line-height:1.12; }
+h2 { font-size:15px; font-weight:650; margin-bottom:10px; }
+.eyebrow,code,.tag { font-family:monospace; }
+.eyebrow { color:var(--green); letter-spacing:.16em; font-size:12px; margin-bottom:8px; }
+.health,.muted,code { color:var(--muted); }
+.health { white-space:nowrap; font-size:14px; }
+.health i { display:inline-block; width:8px; height:8px; border-radius:50%; background:#e0a875; margin-right:8px; }
+.health i.up { background:var(--green); }
+section { margin-top:22px; }
+.slot,.lease { border:1px solid var(--border); padding:18px; background:#1a211b; }
+.model,code { overflow-wrap:anywhere; }
+.model { font-weight:650; }
+.registry { padding:0; margin:0; list-style:none; border-top:1px solid var(--border); }
+.registry li { min-height:72px; padding:12px 2px; border-bottom:1px solid var(--border); }
+.controls { justify-content:flex-end; flex-wrap:wrap; }
+.lease .controls { justify-content:flex-start; margin:12px 0; }
+button { appearance:none; cursor:pointer; border:1px solid transparent; border-radius:4px; min-height:44px; padding:8px 14px; background:var(--green); color:#172310; font:inherit; font-weight:650; }
+button:hover:not(:disabled) { background:#d1f4aa; }
+button.secondary { background:transparent; border-color:#778475; color:#e8eee6; }
+button.secondary:hover:not(:disabled) { color:#172310; }
+button:disabled { opacity:.48; cursor:default; }
+button:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+.tag { color:var(--green); font-size:12px; }
+.small { font-size:13px; margin-top:8px; }
+.error { color:#ffb7a5; border:1px solid #784e46; padding:12px; margin-top:12px; white-space:pre-wrap; overflow-wrap:anywhere; max-height:18rem; overflow:auto; }
+@media (max-width:620px) { header,.slot,.registry li { align-items:flex-start; flex-direction:column; } .controls { justify-content:flex-start; } }
