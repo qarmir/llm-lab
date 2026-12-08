@@ -31,6 +31,14 @@ Run the tests with `python3 -m unittest discover -s tests -v`.
 
 ## Docker Compose
 
+On a fresh host, prepare Inkling before starting Compose (requires Git, Docker, Python 3.11+, and the Hugging Face `hf` CLI for a download):
+
+```sh
+bash launchers/docker/inkling-2-mini.sh --prepare
+```
+
+This prepares the pinned overlay in `vendor/inkling-vllm-3090/`, weights in `models/Inkling-2-Mini-W4A16/`, and the pinned vLLM image. It does not start inference. The weights download is about 16 GiB; the image also needs space on the Docker storage filesystem.
+
 On the lab host, run from `/mnt/llm`:
 
 ```sh
