@@ -9,3 +9,15 @@ launcher = "launchers/docker/qwen3.8-27B-FP8-docker.sh"
 container_name = "lab-qwen38"
 api_id = "Qwen/Qwen3.8-27B-FP8"
 startup_timeout_seconds = 900
+
+[models."inkling-2-mini-w4a16"]
+launcher = "launchers/docker/inkling-2-mini.sh"
+container_name = "lab-inkling"
+api_id = "inkling-2-mini-w4a16"
+startup_timeout_seconds = 1200
+
+[models."qwen4-strata"]
+launcher = "launchers/docker/qwen4-strata.sh"
+container_name = "lab-qwen4-strata"
+api_id = "Qwen4-35B-A3B-GSQ-RCO-IQ3_S"
+startup_timeout_seconds = 1200

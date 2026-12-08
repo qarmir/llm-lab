@@ -46,6 +46,11 @@ class HTTPTest(unittest.TestCase):
                 server.shutdown()
                 thread.join()
 
-    def test_registry_points_to_two_docker_launchers(self):
+    def test_registry_points_to_supported_docker_launchers(self):
         models = load_models(ROOT / 'config/models.toml')
-        self.assertEqual(set(models), {'deepseek-v4.1-flash', 'qwen3.8-27b-fp8'})
+        self.assertEqual({key: model.api_id for key, model in models.items()}, {
+            'deepseek-v4.1-flash': 'deepseek-v4.1-flash',
+            'qwen3.8-27b-fp8': 'Qwen/Qwen3.8-27B-FP8',
+            'inkling-2-mini-w4a16': 'inkling-2-mini-w4a16',
+            'qwen4-strata': 'Qwen4-35B-A3B-GSQ-RCO-IQ3_S',
+        })
