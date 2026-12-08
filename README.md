@@ -1,6 +1,10 @@
 # LLM Lab
 
-Local model launchers, evaluation scripts, and host utilities.
+LLM Lab is a self-hosted toolkit for running and switching between local language models on a shared GPU host. It gives coding agents, benchmark harnesses, and other clients a stable OpenAI-compatible endpoint, so they can use different models without managing containers or changing endpoint URLs.
+
+Use the web UI or control API to select a model and check when it's ready. The manager serves one model at a time, and clients can take out a temporary lease to prevent a model switch in the middle of a run. The repository also includes launchers and local evaluation scripts for comparing models on the same hardware.
+
+## Repository layout
 
 - `launchers/docker/`: Docker-based model launchers. Each script defines its own image, model, and runtime settings.
 - `launchers/standalone/`: native launchers for manual runs, including the vLLM activation helper.
