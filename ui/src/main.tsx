@@ -5,7 +5,7 @@ import './style.css';
 
 const store = 'llm-lab-lease';
 const ttl = 3600;
-const number = new Intl.NumberFormat('ru-RU');
+const number = new Intl.NumberFormat('en-US');
 const errorText = (error: unknown) => error instanceof Error ? error.message : String(error);
 
 function App() {
@@ -56,7 +56,7 @@ function App() {
           sessionStorage.removeItem(store);
           setLeaseId(null);
           setLease(null);
-          setNotice('Аренда истекла или менеджер был перезапущен.');
+          setNotice('The lease expired or the manager was restarted.');
         }
       }
       if (!done) timer = setTimeout(tick, 2500);
@@ -88,7 +88,7 @@ function App() {
       }
     } catch (err) {
       setNotice(err instanceof ApiError && err.status === 409
-        ? `Менеджер отклонил запрос: ${err.message}` : errorText(err));
+        ? `The manager rejected the request: ${err.message}` : errorText(err));
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -98,26 +98,26 @@ function App() {
 
   const context = live?.context_length ?? live?.max_model_len ?? live?.meta?.n_ctx;
   return <main>
-    <header><div><div className="eyebrow">LLM LAB / CONTROL</div><h1>Менеджер моделей</h1></div>
-      <div className="health" aria-live="polite"><i className={online ? 'up' : ''}/>{online === undefined ? 'Проверка подключения' : online ? 'Менеджер онлайн' : 'Менеджер недоступен'}</div></header>
-    <section className="slot" aria-labelledby="slot-heading"><div><h2 id="slot-heading">Слот инференса</h2>
-      <p className="model">{live?.id ?? (lease?.status === 'starting' ? 'Модель загружается' : 'Нет ответа от API')}</p>
-      <p className="muted">{context ? `${number.format(context)} токенов контекста` : 'Готовность проверяется через /v1/models'}</p></div>
+    <header><div><div className="eyebrow">LLM LAB / CONTROL</div><h1>Model Manager</h1></div>
+      <div className="health" aria-live="polite"><i className={online ? 'up' : ''}/>{online === undefined ? 'Checking connection' : online ? 'Manager online' : 'Manager unavailable'}</div></header>
+    <section className="slot" aria-labelledby="slot-heading"><div><h2 id="slot-heading">Inference slot</h2>
+      <p className="model">{live?.id ?? (lease?.status === 'starting' ? 'Loading model' : 'No response from the inference API')}</p>
+      <p className="muted">{context ? `${number.format(context)} context tokens` : 'Readiness is checked via /v1/models'}</p></div>
       {inferencePort && <code>{location.hostname}:{inferencePort}/v1</code>}</section>
-    <section aria-labelledby="registry-heading"><h2 id="registry-heading">Реестр моделей</h2>
+    <section aria-labelledby="registry-heading"><h2 id="registry-heading">Model registry</h2>
       <ul className="registry">{models.map(model => {
         const loaded = live?.id === model.api_model_id && (!live?.status || live.status.value === 'loaded');
         return <li key={model.id}><div><div className="model">{model.id}</div><code>{model.api_model_id}</code></div>
-          <div className="controls">{loaded && <span className="tag">Загружена</span>}
-            <button disabled={busy || !online || Boolean(leaseId)} onClick={() => void action('acquire', model.id)}>{loaded ? 'Занять' : 'Запустить'}</button></div></li>;
-      })}</ul>{!models.length && <p className="muted">{online ? 'В реестре нет моделей.' : 'Ожидание списка моделей.'}</p>}</section>
-    <section className="lease" aria-labelledby="lease-heading"><h2 id="lease-heading">Аренда этой вкладки</h2>
-      {leaseId ? <><p aria-live="polite">{lease ? <><span className="model">{lease.model}</span> · {({starting:'Загрузка',ready:'Готова',failed:'Ошибка запуска'})[lease.status]} · осталось {Math.ceil(lease.expires_in_seconds / 60)} мин</> : 'Восстановление аренды…'}</p>
+          <div className="controls">{loaded && <span className="tag">Loaded</span>}
+            <button disabled={busy || !online || Boolean(leaseId)} onClick={() => void action('acquire', model.id)}>{loaded ? 'Acquire lease' : 'Start model'}</button></div></li>;
+      })}</ul>{!models.length && <p className="muted">{online ? 'No models are registered.' : 'Waiting for the model list.'}</p>}</section>
+    <section className="lease" aria-labelledby="lease-heading"><h2 id="lease-heading">Lease for this tab</h2>
+      {leaseId ? <><p aria-live="polite">{lease ? <><span className="model">{lease.model}</span> · {({starting:'Loading',ready:'Ready',failed:'Startup failed'})[lease.status]} · {Math.ceil(lease.expires_in_seconds / 60)} min remaining</> : 'Restoring lease…'}</p>
         {lease?.error && <pre className="error">{lease.error}</pre>}
-        <div className="controls"><button disabled={busy || !online || lease?.status === 'failed'} onClick={() => void action('renew')}>Продлить на час</button>
-          <button className="secondary" disabled={busy || !online} onClick={() => void action('release')}>Освободить</button></div></> :
-        <p className="muted">Нет активной аренды в этой вкладке. Запуск создаёт аренду на один час.</p>}
-      <p className="muted small">Освобождение аренды не выгружает модель. Аренды других клиентов остаются в силе.</p>
+        <div className="controls"><button disabled={busy || !online || lease?.status === 'failed'} onClick={() => void action('renew')}>Renew for one hour</button>
+          <button className="secondary" disabled={busy || !online} onClick={() => void action('release')}>Release lease</button></div></> :
+        <p className="muted">No active lease in this tab. Starting a model creates a one-hour lease.</p>}
+      <p className="muted small">Releasing a lease does not unload the model or affect other clients’ leases.</p>
     </section>
     {notice && <p className="error" role="alert">{notice}</p>}
   </main>;

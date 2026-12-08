@@ -63,6 +63,6 @@ npm run build
 npm start
 ```
 
-Open `http://<lab-host>:8080`. The production server binds to `0.0.0.0:8080` and forwards the UI's requests to the local manager and inference API. It does not require a key or modify the manager. The UI shows the active model and context size, and can acquire, renew, or release a lease. A lease is restored on reload in the same tab; use **Освободить** to release it explicitly, or it expires after its TTL.
+Open `http://<lab-host>:8080`. The production server binds to `0.0.0.0:8080` and forwards the UI's requests to the local manager and inference API. It does not require a key or modify the manager. The UI shows the active model and context size, and can acquire, renew, or release a lease. A lease is restored on reload in the same tab; use **Release lease** to release it explicitly, or it expires after its TTL.
 
 Run UI tests with `npm test` in `ui/`.
