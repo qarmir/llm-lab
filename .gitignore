@@ -1,0 +1,28 @@
+# Model weights, packs and runtime caches
+/models/
+/huggingface/
+/llama-cache/
+/vllm-cache/
+*.gguf
+*.safetensors
+
+# Independent upstream repositories
+/llama.cpp/
+/llm-evals/needle-in-a-haystack/
+
+# Local environments and generated files
+.venv/
+/vllm-venv/
+/vllm-venv314/
+__pycache__/
+*.py[cod]
+*.log
+/llm-evals/*-results.jsonl
+/gpu-fan-controller.zip
+/.Trash-1000/
+/lost+found/
+
+# Local secrets
+.env
+.env.*
+!.env.example

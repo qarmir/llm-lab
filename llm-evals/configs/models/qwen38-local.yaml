@@ -1,0 +1,14 @@
+id: "qwen38-local"
+
+runtime:
+  sdk: "openai-python"
+  api: "chat_completions"
+
+client:
+  api_key_env: "OPENAI_API_KEY"
+  base_url_env: "OPENAI_BASE_URL"
+
+request:
+  model: "Qwen/Qwen3.8-27B-FP8"
+  max_tokens: 128
+  temperature: 0.0

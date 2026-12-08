@@ -1,0 +1,18 @@
+[Unit]
+Description=NVIDIA GPU 1 fan curve via NVML (Wayland independent)
+After=multi-user.target
+ConditionPathExists=/dev/nvidiactl
+
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/bin/python3 -u /opt/gpu-fan-controller/fanctl.py run
+ExecStopPost=/usr/bin/python3 -u /opt/gpu-fan-controller/fanctl.py reset
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

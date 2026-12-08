@@ -1,0 +1,25 @@
+run_name: "qwen38-local-niah"
+model: "qwen38-local"
+
+task:
+  type: "uuid"
+  needle_template: "The secret code is {uuid}."
+  question_template: "What is the secret code? Reply with only the code."
+
+haystack:
+  type: "text"
+  text: "The distributed scheduler processes asynchronous jobs, stores transaction state in PostgreSQL, handles retries, and manages worker leases."
+
+sweep:
+  context_lengths: [32000, 128000, 190000]
+  depth_percents: [0, 50, 100]
+  seeds: [1]
+
+runner:
+  concurrency: 1
+  retries: 0
+  resume: true
+
+store:
+  type: "jsonl"
+  path: "results/qwen38-local.jsonl"
