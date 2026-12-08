@@ -1,6 +1,6 @@
 #!/bin/bash
 
-source /media/qarmir-admin/llm/activate-vllm.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/activate-vllm.sh"
 vllm serve Qwen/Qwen3.6-27B-FP8 \
   --tensor-parallel-size 2 \
   --host 0.0.0.0 --port 8000 \

@@ -10,7 +10,7 @@ set -euo pipefail
 # No API authentication: restrict access to trusted LAN clients with a firewall.
 # Optional: export HF_TOKEN in the calling shell; never put it in this file.
 
-LLM_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+LLM_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 for tool in docker curl python3; do
     command -v "$tool" >/dev/null 2>&1 || { printf 'Missing dependency: %s\n' "$tool" >&2; exit 1; }
 done

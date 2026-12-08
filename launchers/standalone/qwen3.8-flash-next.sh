@@ -2,7 +2,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-LLM_ROOT=./
+LLM_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 LLAMA_SERVER="${LLAMA_SERVER:-$LLM_ROOT/llama.cpp/build/bin/llama-server}"
 CTX="${CTX:-262144}"
 PORT="${PORT:-8000}"

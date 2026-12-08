@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-source /media/qarmir-admin/llm/activate-vllm.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/activate-vllm.sh"
 
 CTX=64536
 PORT=8000

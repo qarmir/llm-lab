@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-source /media/qarmir-admin/llm/activate-vllm.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/activate-vllm.sh"
 
 # Same model as qwen3.6-35B.sh, but with 262144-token context.
 # The active quantization here is KV-cache quantization (--kv-cache-dtype fp8),

@@ -1,18 +1,18 @@
-# vLLM setup
+# Standalone vLLM setup
 
-Installed on: `/media/qarmir-admin/llm`
+On the lab host, the repository and runtime directories live under `/mnt/llm`.
 
 ## Environment
 
-- venv: `/media/qarmir-admin/llm/vllm-venv`
-- activation helper: `/media/qarmir-admin/llm/activate-vllm.sh`
-- Hugging Face cache: `/media/qarmir-admin/llm/huggingface`
-- vLLM cache: `/media/qarmir-admin/llm/vllm-cache`
+- venv: `vllm-venv314/`
+- activation helper: `launchers/standalone/activate-vllm.sh`
+- Hugging Face cache: `huggingface/`
+- vLLM cache: `vllm-cache/`
 
 ## Activate
 
 ```bash
-source /media/qarmir-admin/llm/activate-vllm.sh
+source /mnt/llm/launchers/standalone/activate-vllm.sh
 ```
 
 ## Verify
@@ -32,7 +32,7 @@ PY
 Replace the model with the one you want to serve:
 
 ```bash
-source /media/qarmir-admin/llm/activate-vllm.sh
+source /mnt/llm/launchers/standalone/activate-vllm.sh
 vllm serve Qwen/Qwen2.5-7B-Instruct \
   --host 0.0.0.0 \
   --port 8000 \

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-source /media/qarmir-admin/llm/activate-vllm.sh || exit 1
+source "$(dirname -- "${BASH_SOURCE[0]}")/activate-vllm.sh" || exit 1
 
 # Approved alternative to the README-only dphn repository.
 # BF16 weights and KV cache, no quantization. Offload up to 6 GiB per GPU

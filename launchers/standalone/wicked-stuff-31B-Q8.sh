@@ -5,7 +5,7 @@ set -euo pipefail
 # Author's GGUF conversion of ReadyArt/Wicked-Stuff-31B-Final.
 # Example: CTX=65536 PORT=8000 ./wicked-stuff-31B-Q8.sh
 # Stop the existing GPU model manually first; a different port does not free VRAM.
-LLM_ROOT=/media/qarmir-admin/llm
+LLM_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 LLAMA_SERVER="${LLAMA_SERVER:-$LLM_ROOT/llama.cpp/build/bin/llama-server}"
 CTX="${CTX:-32768}"
 PORT="${PORT:-8000}"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-source /media/qarmir-admin/llm/activate-vllm.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/activate-vllm.sh"
 
 MODEL_DIR="$HOME/models/qwen3-coder-next-q4km"
 SHARD_DIR="$MODEL_DIR/Qwen3-Coder-Next-Q4_K_M"

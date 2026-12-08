@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-source /media/qarmir-admin/llm/activate-vllm.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/activate-vllm.sh"
 
 # Keep CUDA graph profiling from reserving ~1.5 GiB that we need for the 262K KV cache.
 export VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-#source /media/qarmir-admin/llm/vllm-venv/bin/activate
-#export HF_HOME=/media/qarmir-admin/llm/huggingface
-#export VLLM_CACHE_ROOT=/media/qarmir-admin/llm/vllm-cache
+#source ${VLLM_ROOT}/vllm-venv/bin/activate
+#export HF_HOME=${VLLM_ROOT}/huggingface
+#export VLLM_CACHE_ROOT=${VLLM_ROOT}/vllm-cache
 
 # CUDA toolkit/NVCC installed inside the vLLM virtualenv via NVIDIA Python packages.
 # FlashInfer JIT needs nvcc and CUDA_HOME; this machine does not have /usr/local/cuda.
-#export CUDA_HOME=/media/qarmir-admin/llm/vllm-venv/lib/python3.12/site-packages/nvidia/cu13
+#export CUDA_HOME=${VLLM_ROOT}/vllm-venv/lib/python3.12/site-packages/nvidia/cu13
 #export PATH="$CUDA_HOME/bin:$PATH"
 #export LD_LIBRARY_PATH="$CUDA_HOME/lib:${LD_LIBRARY_PATH:-}"
 
@@ -19,7 +19,7 @@
 
 
 
-VLLM_ROOT=/media/qarmir-admin/llm
+VLLM_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 source "$VLLM_ROOT/vllm-venv314/bin/activate"
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-source /media/qarmir-admin/llm/activate-vllm.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/activate-vllm.sh"
 
 # Conservative long-context variant based on qwen3.6-35B.sh.
 # The previous 262144-token attempt reported an estimated fit around 203312
