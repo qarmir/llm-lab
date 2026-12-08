@@ -1,0 +1,11 @@
+[models."deepseek-v4.1-flash"]
+launcher = "launchers/docker/deepseek-v4.1-flash.sh"
+container_name = "lab-deepseek"
+api_id = "deepseek-v4.1-flash"
+startup_timeout_seconds = 5400
+
+[models."qwen3.8-27b-fp8"]
+launcher = "launchers/docker/qwen3.8-27B-FP8-docker.sh"
+container_name = "lab-qwen38"
+api_id = "Qwen/Qwen3.8-27B-FP8"
+startup_timeout_seconds = 900

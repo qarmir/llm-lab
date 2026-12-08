@@ -136,7 +136,11 @@ if [[ "$mode" == --prepare ]]; then
     --engram /models/.maya-xs-engram --shards "${shards[@]}"
 fi
 
-docker run --detach --init --pull=never --name "$NAME" \
+labels=()
+if [[ -n "${LLM_MANAGER_OWNER:-}" ]]; then
+  labels+=(--label "llm.lab.manager.owner=$LLM_MANAGER_OWNER")
+fi
+docker run --detach --init --pull=never --name "$NAME" "${labels[@]}" \
   --gpus "\"device=$GPUS\"" --ulimit memlock=-1:-1 \
   --memory "$memory_bytes" --memory-swap "$memory_bytes" \
   -p "$BIND:$PORT:8080" \
