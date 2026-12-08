@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!index.html
+!package.json
+!package-lock.json
+!proxy.mjs
+!server.mjs
+!tsconfig.json
+!vite.config.mjs
+!src/
+!src/**

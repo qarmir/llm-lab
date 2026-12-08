@@ -1,0 +1,10 @@
+# Admit only the source needed by the manager image.
+**
+!Dockerfile.manager
+!model_manager/
+!model_manager/*.py
+!config/
+!config/models.toml
+!launchers/
+!launchers/docker/
+!launchers/docker/*.sh

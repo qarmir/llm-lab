@@ -28,3 +28,33 @@ From the repository root, run `python3 -m model_manager` (Python 3.11+, access t
 Releasing the last lease leaves the model running. The next request for a different model stops the previous managed container; stopped containers are retained for `docker logs`. A manually started container on port `8000` is never stopped. Leases and ownership are in memory: after a manager restart, any still-running container from the previous instance is treated as foreign and must be stopped explicitly before switching.
 
 Run the tests with `python3 -m unittest discover -s tests -v`.
+
+## Docker Compose
+
+On the lab host, run from `/mnt/llm`:
+
+```sh
+docker compose up -d --build
+docker compose ps
+```
+
+Docker Compose and Buildx are required to build the images. If the images are already built, use `docker compose up -d --no-build`. Stop the manually launched manager and UI first so that ports `8001` and `8080` are free. If a model is still serving, finish its runs and stop it before switching managers: the new manager does not inherit leases or ownership of existing model containers.
+
+The UI listens on `0.0.0.0:8080`, the control API on `0.0.0.0:8001`, and models publish `0.0.0.0:8000` when requested. Compose starts only the manager and UI. The manager uses the host Docker socket to launch sibling inference containers; `docker compose down` does not stop those inference containers. Prepare inference images and weights separately on the host. The Compose build contexts exclude weights and caches.
+
+The defaults match the lab host. Override `LAB_UID`, `LAB_GID`, `DOCKER_SOCKET_GID`, and `LAB_HOME` if the local account or Docker socket group differs. For a parallel smoke test, override `MANAGER_PORT`, `UI_PORT`, and `INFERENCE_PORT` together to three free ports.
+
+## Web UI without Compose
+
+With the model manager running, build and start the React/TypeScript UI:
+
+```sh
+cd ui
+npm ci
+npm run build
+npm start
+```
+
+Open `http://<lab-host>:8080`. The production server binds to `0.0.0.0:8080` and forwards the UI's requests to the local manager and inference API. It does not require a key or modify the manager. The UI shows the active model and context size, and can acquire, renew, or release a lease. A lease is restored on reload in the same tab; use **Освободить** to release it explicitly, or it expires after its TTL.
+
+Run UI tests with `npm test` in `ui/`.

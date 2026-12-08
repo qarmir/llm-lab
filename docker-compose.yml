@@ -1,0 +1,68 @@
+services:
+  manager:
+    image: llm-lab-manager:local
+    build:
+      context: .
+      dockerfile: Dockerfile.manager
+    # Model containers are siblings on the host daemon. Host networking keeps
+    # localhost probes and the inference-port conflict check on that host.
+    network_mode: host
+    init: true
+    restart: unless-stopped
+    user: "${LAB_UID:-1000}:${LAB_GID:-1000}"
+    group_add:
+      - "${DOCKER_SOCKET_GID:-111}"
+    environment:
+      HOME: "${LAB_HOME:-/home/llm-admin}"
+    command: ["python", "-m", "model_manager", "--bind", "0.0.0.0", "--port", "${MANAGER_PORT:-8001}", "--inference-port", "${INFERENCE_PORT:-8000}"]
+    volumes:
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+        bind:
+          create_host_path: false
+      # Source paths must be identical in the manager and on the Docker host.
+      - type: bind
+        source: /mnt/llm/models
+        target: /mnt/llm/models
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/llm/huggingface
+        target: /mnt/llm/huggingface
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${LAB_HOME:-/home/llm-admin}/models
+        target: ${LAB_HOME:-/home/llm-admin}/models
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${LAB_HOME:-/home/llm-admin}/inkling-vllm-3090
+        target: ${LAB_HOME:-/home/llm-admin}/inkling-vllm-3090
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "import subprocess,urllib.request; subprocess.run(['docker','info'],stdout=subprocess.DEVNULL,check=True,timeout=4); urllib.request.urlopen('http://127.0.0.1:${MANAGER_PORT:-8001}/models',timeout=3).close()"]
+      interval: 15s
+      timeout: 8s
+      retries: 3
+
+  ui:
+    image: llm-lab-ui:local
+    build:
+      context: ./ui
+    network_mode: host
+    init: true
+    restart: unless-stopped
+    environment:
+      UI_PORT: "${UI_PORT:-8080}"
+      MANAGER_PORT: "${MANAGER_PORT:-8001}"
+      INFERENCE_PORT: "${INFERENCE_PORT:-8000}"
+    depends_on:
+      manager:
+        condition: service_healthy
