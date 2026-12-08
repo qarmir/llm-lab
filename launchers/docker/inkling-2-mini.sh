@@ -9,8 +9,9 @@ CTX="${CTX:-500000}"
 SEQS="${SEQS:-3}"
 CHUNK="${CHUNK:-1024}"
 GPUS="${GPUS:-0,1}"
-MODEL_DIR="${MODEL_DIR:-$HOME/models/Inkling-2-Mini-W4A16}"
-REPO_DIR="${REPO_DIR:-$HOME/inkling-vllm-3090}"
+LAB_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
+MODEL_DIR="${MODEL_DIR:-$LAB_ROOT/models/Inkling-2-Mini-W4A16}"
+REPO_DIR="${REPO_DIR:-$LAB_ROOT/vendor/inkling-vllm-3090}"
 OVERLAY_REF=268d5778d9141cd6c0801d0ded58bcc63d1dae63
 IMAGE="${IMAGE:-vllm/vllm-openai@sha256:c2dc759f5984f69c1e2418c6af7c26eb756f5ed2a8934c768ae1253645d1449e}"
 die() { printf '[inkling] %s\n' "$*" >&2; exit 1; }

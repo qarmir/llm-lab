@@ -12,8 +12,7 @@ services:
     user: "${LAB_UID:-1000}:${LAB_GID:-1000}"
     group_add:
       - "${DOCKER_SOCKET_GID:-111}"
-    environment:
-      HOME: "${LAB_HOME:-/home/llm-admin}"
+
     command: ["python", "-m", "model_manager", "--bind", "0.0.0.0", "--port", "${MANAGER_PORT:-8001}", "--inference-port", "${INFERENCE_PORT:-8000}"]
     volumes:
       - type: bind
@@ -35,14 +34,8 @@ services:
         bind:
           create_host_path: false
       - type: bind
-        source: ${LAB_HOME:-/home/llm-admin}/models
-        target: ${LAB_HOME:-/home/llm-admin}/models
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ${LAB_HOME:-/home/llm-admin}/inkling-vllm-3090
-        target: ${LAB_HOME:-/home/llm-admin}/inkling-vllm-3090
+        source: /mnt/llm/vendor/inkling-vllm-3090
+        target: /mnt/llm/vendor/inkling-vllm-3090
         read_only: true
         bind:
           create_host_path: false

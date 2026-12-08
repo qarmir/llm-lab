@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Run on the GPU VM. Requires Docker, NVIDIA Container Toolkit, git, hf CLI.
-ROOT="${ROOT:-$HOME/models/qwen4-strata}"
-REPO="${REPO:-$HOME/Strata-sm86}"
+LAB_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
+ROOT="${ROOT:-$LAB_ROOT/models/qwen4-strata}"
+REPO="${REPO:-$LAB_ROOT/vendor/Strata-sm86}"
 REF=6328e2f1e9a0a959a34080ea510818c6107efbd3
 QUANT="${QUANT:-IQ3_S}"
 CTX="${CTX:-655360}"
@@ -30,6 +31,7 @@ if [[ ${1:-launch} == --prepare ]]; then
   ROOT=$(realpath -e -- "$ROOT")
   RUNTIME="$ROOT/runtime/$COMMIT/$QUANT"
   if [[ ! -d "$REPO/.git" ]]; then
+    mkdir -p -- "$(dirname -- "$REPO")"
     git clone https://github.com/alesha-pro/Strata.git "$REPO"
     git -C "$REPO" checkout --detach "$COMMIT"
   fi

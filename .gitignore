@@ -1,5 +1,6 @@
 # Model weights, packs and runtime caches
 /models/
+/vendor/
 /huggingface/
 /llama-cache/
 /vllm-cache/

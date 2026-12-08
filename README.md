@@ -9,7 +9,7 @@ Local model launchers, evaluation scripts, and host utilities.
 - `docs/`: setup notes, including [standalone vLLM setup](docs/vllm-setup.md).
 - `model_manager/` and `config/models.toml`: single-slot Docker model manager and its model allowlist.
 
-Runtime data stays outside Git: keep `models/`, `huggingface/`, local caches, and Python environments in their existing locations. The upstream checkouts of `llama.cpp` and `needle-in-a-haystack` remain independent repositories.
+Runtime data stays outside Git: `models/` holds weights and prepared packs, `huggingface/` holds the Hub cache, and `vendor/` holds external engine or overlay checkouts. Python environments and other local caches also stay outside Git. The upstream checkouts of `llama.cpp` and `needle-in-a-haystack` remain independent repositories.
 
 Existing manual commands must use the new launcher paths. For example, inspect the DeepSeek launch configuration without starting a container:
 
@@ -42,7 +42,7 @@ Docker Compose and Buildx are required to build the images. If the images are al
 
 The UI listens on `0.0.0.0:8080`, the control API on `0.0.0.0:8001`, and models publish `0.0.0.0:8000` when requested. Compose starts only the manager and UI. The manager uses the host Docker socket to launch sibling inference containers; `docker compose down` does not stop those inference containers. Prepare inference images and weights separately on the host. The Compose build contexts exclude weights and caches.
 
-The defaults match the lab host. Override `LAB_UID`, `LAB_GID`, `DOCKER_SOCKET_GID`, and `LAB_HOME` if the local account or Docker socket group differs. For a parallel smoke test, override `MANAGER_PORT`, `UI_PORT`, and `INFERENCE_PORT` together to three free ports.
+The defaults match the lab host. Override `LAB_UID`, `LAB_GID`, and `DOCKER_SOCKET_GID` if the local account or Docker socket group differs. The manager mounts `/mnt/llm/models`, `/mnt/llm/huggingface`, and `/mnt/llm/vendor/inkling-vllm-3090` read-only at the same paths as on the host. It does not mount the host home directory. For a parallel smoke test, override `MANAGER_PORT`, `UI_PORT`, and `INFERENCE_PORT` together to three free ports.
 
 ## Web UI without Compose
 
