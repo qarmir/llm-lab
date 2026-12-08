@@ -21,3 +21,9 @@ launcher = "launchers/docker/qwen4-strata.sh"
 container_name = "lab-qwen4-strata"
 api_id = "Qwen4-35B-A3B-GSQ-RCO-IQ3_S"
 startup_timeout_seconds = 1200
+
+[models."qwen3-8b"]
+launcher = "launchers/docker/qwen3-8b.sh"
+container_name = "lab-qwen3-8b"
+api_id = "Qwen/Qwen3-8B"
+startup_timeout_seconds = 600

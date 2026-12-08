@@ -53,4 +53,5 @@ class HTTPTest(unittest.TestCase):
             'qwen3.8-27b-fp8': 'Qwen/Qwen3.8-27B-FP8',
             'inkling-2-mini-w4a16': 'inkling-2-mini-w4a16',
             'qwen4-strata': 'Qwen4-35B-A3B-GSQ-RCO-IQ3_S',
+            'qwen3-8b': 'Qwen/Qwen3-8B',
         })
