@@ -60,6 +60,7 @@ print_config() {
   "parallel": 1,
   "sampling": {"temperature": 1.0, "top_p": 1.0},
   "reasoning_effort": "high",
+  "thinking_budget": 0,
   "args": ["--pack", "/models/maya-ds4", "--max-context", "$CTX", "--tp", "2", "--mmap-experts", "off", "--ssd-cache", "off", "--dspark", "off", "--prefill-chunk", "$CHUNK", "--reserve-mib", "1280", "--verbose"],
   "env": {"DS4_REQUIRE_ALL_RAM": "1", "DS4_ENGRAM_RAM": "1", "MAYA_DS4_HIP_PEER_AR": "0", "MAYA_DS4_PEER_VMM": "0", "DS4_AR_P2P": "0"}
 }
