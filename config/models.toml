@@ -27,3 +27,9 @@ launcher = "launchers/docker/qwen3-8b.sh"
 container_name = "lab-qwen3-8b"
 api_id = "Qwen/Qwen3-8B"
 startup_timeout_seconds = 600
+
+[models."kimi-k3.1-pro-iq1-s"]
+launcher = "launchers/docker/kimi-k3.1-pro-iq1-s.sh"
+container_name = "lab-kimi-k3-1-pro-iq1-s"
+api_id = "kimi-k3.1-pro-iq1-s"
+startup_timeout_seconds = 5400
