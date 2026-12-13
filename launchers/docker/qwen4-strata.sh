@@ -4,13 +4,13 @@ set -euo pipefail
 LAB_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 ROOT="${ROOT:-$LAB_ROOT/models/qwen4-strata}"
 REPO="${REPO:-$LAB_ROOT/vendor/Strata-sm86}"
-REF=6328e2f1e9a0a959a34080ea510818c6107efbd3
+REF=ab483d06eab83801b239c427a473a5d9dbd02dab
 QUANT="${QUANT:-IQ3_S}"
 CTX="${CTX:-655360}"
 GPUS="${GPUS:-0,1}"
 KV="${KV:-int8}"
 CHUNK="${CHUNK:-4096}"
-DRAFT="${DRAFT:-off}"
+DRAFT="${DRAFT:-dflash2}"
 PORT="${PORT:-8000}"
 BIND="${BIND:-0.0.0.0}"
 NAME="${NAME:-qwen4-strata}"
@@ -30,12 +30,26 @@ if [[ ${1:-launch} == --prepare ]]; then
   mkdir -p "$ROOT"
   ROOT=$(realpath -e -- "$ROOT")
   RUNTIME="$ROOT/runtime/$COMMIT/$QUANT"
+  cloned=0
   if [[ ! -d "$REPO/.git" ]]; then
     mkdir -p -- "$(dirname -- "$REPO")"
     git clone https://github.com/alesha-pro/Strata.git "$REPO"
-    git -C "$REPO" checkout --detach "$COMMIT"
+    cloned=1
   fi
-  [[ $(git -C "$REPO" rev-parse HEAD) == "$COMMIT" && -z $(git -C "$REPO" status --porcelain) ]] || {
+  repo_status=$(git -C "$REPO" status --porcelain)
+  [[ -z $repo_status ]] || {
+    echo "Expected a clean Strata checkout at $COMMIT" >&2; exit 1;
+  }
+  repo_head=$(git -C "$REPO" rev-parse HEAD)
+  if (( cloned )) || [[ $repo_head != "$COMMIT" ]]; then
+    if ! git -C "$REPO" cat-file -e "${COMMIT}^{commit}" 2>/dev/null; then
+      git -C "$REPO" fetch origin main
+    fi
+    git -C "$REPO" checkout --detach "$COMMIT"
+    repo_head=$(git -C "$REPO" rev-parse HEAD)
+    repo_status=$(git -C "$REPO" status --porcelain)
+  fi
+  [[ $repo_head == "$COMMIT" && -z $repo_status ]] || {
     echo "Expected a clean Strata checkout at $COMMIT" >&2; exit 1;
   }
 if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
@@ -54,9 +68,8 @@ DOCKER
 fi
 BASE="Qwen4-35B-A3B-GSQ-RCO-${QUANT}"
 MODEL_REPO='ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF'
-for f in "$BASE-00001-of-00002.gguf" "$NG"; do
-  [[ -s "$ROOT/$f" ]] || hf download "$MODEL_REPO" "$f" --local-dir "$ROOT"
-done
+MODEL_REV=5ad37d0645bfce69cab202c1077fad1243e25bed
+hf download "$MODEL_REPO" "$BASE-00001-of-00002.gguf" "$NG" --revision "$MODEL_REV" --local-dir "$ROOT"
 if [[ "$DRAFT" == dflash2 && ! -s "$ROOT/dflash2-q4_0-sel4.pack" ]]; then
   hf download alesha-pro/Qwen4-35B-A3B-GSQ-RCO-Uncensored-GGUF dflash2-q4_0-sel4.pack --local-dir "$ROOT"
 fi
