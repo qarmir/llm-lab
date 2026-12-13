@@ -22,6 +22,12 @@ container_name = "lab-qwen4-strata"
 api_id = "Qwen4-35B-A3B-GSQ-RCO-IQ3_S"
 startup_timeout_seconds = 1200
 
+[models."swift-qwen4-strata"]
+launcher = "launchers/docker/swift-qwen4-strata.sh"
+container_name = "lab-swift-qwen4-strata"
+api_id = "Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S"
+startup_timeout_seconds = 1200
+
 [models."qwen3-8b"]
 launcher = "launchers/docker/qwen3-8b.sh"
 container_name = "lab-qwen3-8b"
