@@ -7,15 +7,16 @@ import unittest
 
 
 LAUNCHER = Path(__file__).resolve().parents[1] / 'launchers/docker/swift-qwen4-strata.sh'
+Q4_LAUNCHER = LAUNCHER.with_name('swift-qwen4-strata-q4-k-m.sh')
 
 
 class SwiftQwen4StrataLauncherTests(unittest.TestCase):
-    def config(self, draft=None):
+    def config(self, draft=None, launcher=LAUNCHER):
         env = {key: value for key, value in os.environ.items()
-               if key not in {'DRAFT', 'CTX', 'GPUS', 'KV', 'CHUNK', 'EFFORT'}}
+               if key not in {'DRAFT', 'CTX', 'GPUS', 'KV', 'CHUNK', 'EFFORT', 'SWIFT_QUANT'}}
         if draft is not None:
             env['DRAFT'] = draft
-        return json.loads(subprocess.check_output(['bash', str(LAUNCHER), '--print-config'], env=env, text=True))
+        return json.loads(subprocess.check_output(['bash', str(launcher), '--print-config'], env=env, text=True))
 
     def test_default_uses_dflash2_and_swift_engram(self):
         config = self.config()
@@ -31,6 +32,16 @@ class SwiftQwen4StrataLauncherTests(unittest.TestCase):
         config = self.config('off')
         self.assertEqual(config['drafting'], 'off')
         self.assertNotIn('--draft', config['args'])
+
+    def test_q4_k_m_has_its_own_pack_and_keeps_dflash2_and_context(self):
+        config = self.config(launcher=Q4_LAUNCHER)
+        args = config['args']
+        baseline = self.config()['args']
+        self.assertEqual(config['model_name'], 'Swift-Qwen4-35B-A3B-Q4_K_M')
+        self.assertEqual(args[args.index('--max-context') + 1], '655360')
+        self.assertEqual(args[args.index('--draft') + 1], 'dflash2')
+        self.assertNotEqual(args[args.index('--pack') + 1], baseline[baseline.index('--pack') + 1])
+        self.assertEqual(args[args.index('--ple-gguf') + 1], baseline[baseline.index('--ple-gguf') + 1])
 
     def test_launch_requires_native_experts_before_docker_run(self):
         config = self.config()
@@ -61,7 +72,8 @@ class SwiftQwen4StrataLauncherTests(unittest.TestCase):
             shim.chmod(0o755)
             env = {**os.environ, 'ROOT': tmp, 'PATH': f'{tmp}:{os.environ["PATH"]}',
                    'DRAFT': 'dflash2', 'RUN_LOG': str(run_log),
-                   'CTX': '655360', 'GPUS': '0,1', 'KV': 'int8', 'CHUNK': '4096', 'EFFORT': 'xhigh'}
+                   'CTX': '655360', 'GPUS': '0,1', 'KV': 'int8', 'CHUNK': '4096', 'EFFORT': 'xhigh',
+                   'SWIFT_QUANT': 'GSQ-RCO-IQ3_S'}
 
             def launch():
                 return subprocess.run(['bash', str(LAUNCHER)], env=env, capture_output=True, text=True)

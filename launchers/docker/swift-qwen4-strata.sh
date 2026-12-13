@@ -2,7 +2,6 @@
 set -euo pipefail
 LAB_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 ROOT="${ROOT:-$LAB_ROOT/models/swift-qwen4-strata}"
-NAME="${NAME:-swift-qwen4-strata}"
 BIND="${BIND:-0.0.0.0}"
 PORT="${PORT:-8000}"
 CTX="${CTX:-655360}"
@@ -16,17 +15,34 @@ ENGINE_REV=ab483d06eab83801b239c427a473a5d9dbd02dab
 IMAGE="strata-sm86:${ENGINE_REV:0:12}"
 MODEL_REPO='ukisai/Swift-Qwen4-35B-A3B-GGUF'
 MODEL_REV=660ec6cb76afef682697c24d03c331ee2d9c0d05
-MODEL_ID='Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S'
-GGUF="$MODEL_ID.gguf"
 PLE='engram/Swift-Qwen4-35B-A3B-engram-IQ4_NL.gguf_file'
 AUX_REPO='alesha-pro/Qwen4-35B-A3B-GSQ-RCO-Uncensored-GGUF'
 AUX_REV=59f77ab10d7e4ff89294806b0c9d2ca3ab705487
 PROFILE='expert-profile-40x256.bin'
 DRAFTER='dflash2-q4_0-sel4.pack'
 RUNTIME="runtime/$ENGINE_REV/$MODEL_REV"
+case "${SWIFT_QUANT:-GSQ-RCO-IQ3_S}" in
+  GSQ-RCO-IQ3_S)
+    default_name=swift-qwen4-strata
+    MODEL_ID='Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S'
+    GGUF="$MODEL_ID.gguf"
+    GGUF_SHA256=a3e5049256829ec319faff0ac099305a731f121797f21d431438432c1f8f84fd
+    ;;
+  Q4_K_M)
+    default_name=swift-qwen4-strata-q4-k-m
+    MODEL_ID='Swift-Qwen4-35B-A3B-Q4_K_M'
+    # Shard 2 is byte-identical to $PLE. The converter reads only shard 1;
+    # the engine opens the shared table explicitly through --ple-gguf.
+    GGUF="Q4_K_M/$MODEL_ID-00001-of-00002.gguf"
+    GGUF_SHA256=0ff258f1acaa79f95d713c1e2b9fdb20bbe8d149ec5928cb4d30a5882916961a
+    RUNTIME+=/Q4_K_M
+    ;;
+  *) echo 'SWIFT_QUANT must be GSQ-RCO-IQ3_S or Q4_K_M' >&2; exit 2 ;;
+esac
+NAME="${NAME:-$default_name}"
 export HF_HUB_DISABLE_TELEMETRY=1 HF_XET_TELEMETRY_ENABLED=0 DO_NOT_TRACK=1
 
-usage() { echo 'Usage: swift-qwen4-strata.sh [--prepare|--print-config]'; }
+usage() { echo "Usage: $default_name.sh [--prepare|--print-config]"; }
 case "${1:-launch}" in
   -h|--help) usage; exit 0 ;;
   launch|--prepare|--print-config) ;;
@@ -80,7 +96,7 @@ if [[ ${1:-} == --prepare ]]; then
   (
     cd -- "$ROOT"
     printf '%s  %s\n' \
-      a3e5049256829ec319faff0ac099305a731f121797f21d431438432c1f8f84fd "$GGUF" \
+      "$GGUF_SHA256" "$GGUF" \
       419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4 "$PLE" \
       b4b6390adf9b89a3f81683632b1d36ad6cce1390d49ba7457a95f330b024ee36 "$PROFILE" | sha256sum -c -
     if [[ "$DRAFT" == dflash2 ]]; then
