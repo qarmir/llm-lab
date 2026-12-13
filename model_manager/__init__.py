@@ -6,6 +6,15 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
+EXPERIMENT_TOKEN_ENV = 'LLM_MANAGER_EXPERIMENT_TOKEN'
+EXPERIMENT_TTL = 86400
+MAX_EXPERIMENTS = 256
+
+
+def unix_timestamp(ns):
+    seconds, nanoseconds = divmod(ns, 1_000_000_000)
+    return f'{seconds}.{nanoseconds:09d}'
+
 
 @dataclass(frozen=True)
 class Model:
@@ -23,12 +32,14 @@ class Problem(Exception):
 
 
 class Manager:
-    def __init__(self, models, backend, clock=time.monotonic):
+    def __init__(self, models, backend, clock=time.monotonic, wall_clock=time.time_ns):
         self.models = models
         self.backend = backend
         self.clock = clock
+        self.wall_clock = wall_clock
         self.lock = threading.Lock()
         self.leases = {}
+        self.experiments = {}
         self.model = None
         self.container = None
         self.phase = 'idle'
@@ -36,6 +47,7 @@ class Manager:
     def _expire(self):
         now = self.clock()
         self.leases = {k: v for k, v in self.leases.items() if v['deadline'] > now}
+        self.experiments = {k: v for k, v in self.experiments.items() if v['deadline'] > now}
 
     def _lookup(self, lease_id):
         self._expire()
@@ -110,3 +122,53 @@ class Manager:
         with self.lock:
             self._lookup(lease_id)
             del self.leases[lease_id]
+
+    def start_experiment(self, lease_id):
+        with self.lock:
+            lease = self._lookup(lease_id)
+            model, container = self.model, self.container
+            if (lease['status'] != 'ready' or self.phase != 'ready' or model is None
+                    or model.id != lease['model'] or container is None):
+                raise Problem(409, 'experiment requires a ready lease and a running container')
+            oldest_finished = oldest_abandoned = None
+            # Dict order is capture creation order, even if finishes arrive out of order.
+            for key, item in self.experiments.items():
+                if 'end' in item:
+                    if oldest_finished is None:
+                        oldest_finished = key
+                else:
+                    owner = self.leases.get(item['lease_id'])
+                    if owner is not None and owner['status'] == 'ready':
+                        raise Problem(409, 'an unfinished experiment already holds the capture slot')
+                    if oldest_abandoned is None:
+                        oldest_abandoned = key
+            if not self.backend.serving(model, container):
+                raise Problem(409, 'experiment requires a ready lease and a running container')
+            key = uuid.uuid4().hex
+            start = self.wall_clock()
+            if len(self.experiments) >= MAX_EXPERIMENTS:
+                evict = oldest_finished or oldest_abandoned
+                assert evict is not None  # All existing records are recyclable after the check above.
+                del self.experiments[evict]
+            self.experiments[key] = dict(lease_id=lease_id, model=model.id, container=container, start=start,
+                                         deadline=self.clock() + EXPERIMENT_TTL)
+            return dict(id=key, model=model.id, container_id=container, started_at=unix_timestamp(start))
+
+    def freeze_experiment(self, experiment_id):
+        with self.lock:
+            self._expire()
+            item = self.experiments.get(experiment_id)
+            if item is None:
+                raise Problem(404, 'experiment not found, expired, or evicted')
+            if 'end' not in item:
+                end = self.wall_clock()
+                if end <= item['start']:
+                    raise Problem(503, 'system clock has not advanced past experiment start')
+                item['end'] = end
+            return item['container'], item['model'], item['start'], item['end']
+
+    def finish_experiment(self, experiment_id):
+        container, model, start, end = self.freeze_experiment(experiment_id)
+        logs = self.backend.logs(container, start, end)
+        return dict(id=experiment_id, model=model, container_id=container,
+                    started_at=unix_timestamp(start), ended_at=unix_timestamp(end), **logs)

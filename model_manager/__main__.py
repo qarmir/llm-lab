@@ -1,21 +1,24 @@
 """Run the model manager with Python 3.11+ and Docker CLI access."""
 
 import argparse
+import hmac
 import json
 import logging
 import os
 import re
-import socket
+import threading
 import tomllib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import Manager, Model, Problem
+from . import EXPERIMENT_TOKEN_ENV, Manager, Model, Problem
 from .docker import Docker
 
 ROOT = Path(__file__).resolve().parent.parent
 LEASE_PATH = re.compile(r'/leases/([a-f0-9]{32})(/renew)?')
+EXPERIMENT_FINISH_PATH = re.compile(r'/experiments/([a-f0-9]{32})/finish')
+MAX_CONCURRENT_FINISH_RESPONSES = 2
 LOG = logging.getLogger('model_manager')
 
 
@@ -39,6 +42,9 @@ def load_models(path):
 
 
 def handler_for(manager, inference_port):
+    experiment_token = os.environ.get(EXPERIMENT_TOKEN_ENV, '').encode('utf-8', errors='surrogateescape')
+    finish_slots = threading.BoundedSemaphore(MAX_CONCURRENT_FINISH_RESPONSES)
+
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
             super().setup()
@@ -66,6 +72,16 @@ def handler_for(manager, inference_port):
             return dict(lease, inference_port=inference_port,
                         api_model_id=manager.models[lease['model']].api_id)
 
+        def authorize_experiment(self):
+            if not experiment_token:
+                raise Problem(404, 'unknown endpoint')
+            headers = self.headers.get_all('Authorization', [])
+            if len(headers) == 1:
+                scheme, _, token = headers[0].partition(' ')
+                if scheme.lower() == 'bearer' and hmac.compare_digest(token.encode('utf-8'), experiment_token):
+                    return
+            raise Problem(401, 'valid experiment bearer token required')
+
         def route(self, method, path):
             if (method, path) == ('GET', '/models'):
                 return 200, {'models': [{'id': model.id, 'api_model_id': model.api_id,
@@ -77,6 +93,12 @@ def handler_for(manager, inference_port):
                     raise Problem(400, 'model must be a string from GET /models')
                 lease = manager.acquire(data['model'], self.ttl(data))
                 return (202 if lease['status'] == 'starting' else 201), self.view(lease)
+            if (method, path) == ('POST', '/experiments'):
+                self.authorize_experiment()
+                lease_id = self.body().get('lease_id')
+                if not isinstance(lease_id, str) or not re.fullmatch(r'[a-f0-9]{32}', lease_id):
+                    raise Problem(400, 'lease_id must be a lease identifier')
+                return 201, manager.start_experiment(lease_id)
             match = LEASE_PATH.fullmatch(path)
             if match:
                 lease_id, renew = match.groups()
@@ -90,26 +112,47 @@ def handler_for(manager, inference_port):
             raise Problem(404, 'unknown endpoint')
 
         def dispatch(self):
+            path = ''
+            finish = None
+            acquired = False
             try:
-                status, payload = self.route(self.command, urlsplit(self.path).path)
-            except Problem as exc:
-                status, payload = exc.status, {'error': str(exc)}
-            except (TimeoutError, socket.timeout):
-                status, payload = 503, {'error': 'operation timed out'}
-            except Exception:
-                LOG.exception('request failed')
-                status, payload = 500, {'error': 'internal error; see manager logs'}
-            body = json.dumps(payload).encode() if payload is not None else b''
-            try:
+                try:
+                    path = urlsplit(self.path).path
+                    finish = EXPERIMENT_FINISH_PATH.fullmatch(path)
+                    if self.command == 'POST' and finish:
+                        self.authorize_experiment()
+                        acquired = finish_slots.acquire(blocking=False)
+                        if not acquired:
+                            # A busy response still fixes the window for a retry.
+                            manager.freeze_experiment(finish[1])
+                            raise Problem(429, 'too many concurrent experiment finish responses; retry later')
+                        status, payload = 200, manager.finish_experiment(finish[1])
+                    else:
+                        status, payload = self.route(self.command, path)
+                except Problem as exc:
+                    status, payload = exc.status, {'error': str(exc)}
+                except TimeoutError:
+                    status, payload = 503, {'error': 'operation timed out'}
+                except Exception:
+                    LOG.exception('request failed')
+                    status, payload = 500, {'error': 'internal error; see manager logs'}
+                body = json.dumps(payload).encode() if payload is not None else b''
                 self.send_response(status)
                 if body:
                     self.send_header('Content-Type', 'application/json')
+                if path == '/experiments' or finish:
+                    self.send_header('Cache-Control', 'no-store')
+                    if status == 401:
+                        self.send_header('WWW-Authenticate', 'Bearer')
                 self.send_header('Content-Length', str(len(body)))
                 self.end_headers()
                 if body:
                     self.wfile.write(body)
-            except (BrokenPipeError, ConnectionResetError):
-                pass
+            except (TimeoutError, BrokenPipeError, ConnectionResetError):
+                self.close_connection = True
+            finally:
+                if acquired:
+                    finish_slots.release()
 
         do_GET = do_POST = do_DELETE = dispatch
 

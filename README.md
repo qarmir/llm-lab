@@ -29,13 +29,29 @@ bash launchers/docker/deepseek-v4.1-flash.sh --print-config
 
 ## Model manager
 
-From the repository root, run `python3 -m model_manager` (Python 3.11+, access to the local Docker daemon). The control API listens on `0.0.0.0:8001`; the selected model serves its own OpenAI-compatible API on `0.0.0.0:8000`. Neither requires a key. Prepare weights and images separately before requesting a model.
+From the repository root, run `python3 -m model_manager` (Python 3.11+, access to the local Docker daemon). The control API listens on `0.0.0.0:8001`; the selected model serves its own OpenAI-compatible API on `0.0.0.0:8000`. Model discovery, leases, and inference do not require a key. Prepare weights and images separately before requesting a model.
 
 1. `GET /models` lists registered IDs. Request a lease with `POST /leases` and a JSON body such as `{"model":"qwen3.8-27b-fp8","ttl_seconds":3600}`.
 2. Poll `GET /leases/{id}` until `ready` or `failed`. When ready, send inference requests to port `8000` using the returned `api_model_id`. `ready` verifies the selected model's `/v1/models` response; it does not run a generation probe.
 3. Renew with `POST /leases/{id}/renew` (same `ttl_seconds` field) or release with `DELETE /leases/{id}`. A lease starts counting down immediately, including during startup. Same-model clients can hold independent leases. A different model gets `409` while the slot is leased or starting.
 
 Releasing the last lease leaves the model running. The next request for a different model stops the previous managed container; stopped containers are retained for `docker logs`. A manually started container on port `8000` is never stopped. Leases and ownership are in memory: after a manager restart, any still-running container from the previous instance is treated as foreign and must be stopped explicitly before switching.
+
+### Capture inference logs for a benchmark
+
+The experiment API is disabled by default (`404` when `LLM_MANAGER_EXPERIMENT_TOKEN` is unset or empty). To enable it, supply a separate, strong, randomly generated URL-safe token in that environment variable before starting the manager. Docker Compose passes it to the manager only; model launchers do not inherit it. Send `Authorization: Bearer <token>` on **both** experiment requests directly to the manager. Missing or invalid credentials return `401` when enabled. Don't put the token in URLs or logs. The manager serves plain HTTP; use a trusted local connection or an encrypted tunnel/proxy for remote requests, and keep the unauthenticated lease API on a trusted network.
+
+1. With a `ready` lease, call `POST /experiments` with `{"lease_id":"<lease-id>"}`. The `201` response contains the experiment `id`, model ID, container ID, and `started_at`.
+2. Run the benchmark on the inference API as usual. When all benchmark requests finish, call `POST /experiments/{id}/finish` on the manager. The `200` response adds `ended_at`, `logs` (timestamped Docker stdout and stderr as one UTF-8 string), and `truncated`. Times are Unix seconds with nanosecond precision, encoded as strings.
+3. Save the response with the benchmark results, then release the lease. Keep the lease valid during the run if the model must not switch. Finishing neither releases nor renews it.
+
+The first authorized finish call fixes the end time, even if its log read fails or is rejected as busy. Retry the same ID to read the same window from the original container, including after lease release or a model switch, while both the capture record and the Docker logs still exist. The manager allows two concurrent finish responses, from reading logs through encoding and sending the response. Excess requests return `429` without waiting for a slot. Log reads and socket writes time out; the response includes at most the first 4 MiB of raw log bytes (`truncated: true` if more was returned by Docker).
+
+The shared token grants one privileged role, not separate identities or quotas. The inference slot allows only one unfinished capture backed by a live, ready lease. Another start returns `409`, even with a different lease. Fixing the end time frees the capture slot. Releasing the lease or letting it expire or fail also frees the slot without deleting the record or preventing a later finish.
+
+There is no database or log archive. In-memory history holds at most 256 records, each for up to 24 hours from creation or until restart. When a new capture needs room, the manager evicts the oldest-created finished record first, or the oldest-created abandoned record (an unfinished capture without a live, ready lease) if none are finished. Finishing an expired or evicted record returns `404`.
+
+This is a time-window capture of the whole container, not per-request tracing: logs can include other clients' traffic or other sensitive data. Use a quiet slot for an isolated benchmark and restrict access to both the token and any saved logs.
 
 Run the tests with `python3 -m unittest discover -s tests -v`.
 

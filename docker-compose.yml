@@ -14,6 +14,8 @@ services:
       - "${DOCKER_SOCKET_GID:-111}"
 
     command: ["python", "-m", "model_manager", "--bind", "0.0.0.0", "--port", "8001", "--inference-port", "8000"]
+    environment:
+      LLM_MANAGER_EXPERIMENT_TOKEN: "${LLM_MANAGER_EXPERIMENT_TOKEN:-}"
     volumes:
       - type: bind
         source: /var/run/docker.sock

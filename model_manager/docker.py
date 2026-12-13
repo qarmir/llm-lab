@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import selectors
 import socket
 import subprocess
 import time
@@ -10,9 +11,11 @@ import uuid
 from urllib.error import URLError
 from urllib.request import ProxyHandler, build_opener
 
-from . import Problem
+from . import EXPERIMENT_TOKEN_ENV, Problem, unix_timestamp
 
 OWNER_LABEL = 'llm.lab.manager.owner'
+LOG_LIMIT = 4 * 1024 * 1024
+LOG_TIMEOUT = 15
 
 
 class Docker:
@@ -59,6 +62,7 @@ class Docker:
         name = f'{model.container_name}-{uuid.uuid4().hex[:12]}'
         env = dict(os.environ, NAME=name, PORT=str(self.port), BIND='0.0.0.0', LLM_MANAGER_OWNER=self.owner)
         env.pop('MAYA_API_KEY', None)
+        env.pop(EXPERIMENT_TOKEN_ENV, None)
         try:
             result = subprocess.run(['bash', str(model.launcher)], cwd=model.launcher.parent,
                                     env=env, capture_output=True, text=True, timeout=60)
@@ -76,6 +80,40 @@ class Docker:
     def _logs(self, container):
         logs = self._docker('logs', '--tail', '20', container)
         return (logs.stdout + logs.stderr).strip()[-2000:]
+
+    def logs(self, container, start_ns, end_ns):
+        try:
+            info = self._owned(container)
+        except subprocess.TimeoutExpired as exc:
+            raise Problem(503, 'Docker inspect timed out') from exc
+        if info is None:
+            raise Problem(404, 'experiment container no longer exists')
+        command = ['docker', 'logs', '--timestamps', '--since', unix_timestamp(start_ns),
+                   '--until', unix_timestamp(end_ns), info['Id']]
+        data = bytearray()
+        deadline = time.monotonic() + LOG_TIMEOUT
+        with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as proc:
+            assert proc.stdout is not None
+            try:
+                with selectors.DefaultSelector() as selector:
+                    selector.register(proc.stdout, selectors.EVENT_READ)
+                    while len(data) <= LOG_LIMIT:
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0 or not selector.select(remaining):
+                            raise Problem(503, 'Docker logs timed out')
+                        chunk = os.read(proc.stdout.fileno(), min(65536, LOG_LIMIT + 1 - len(data)))
+                        if not chunk:
+                            break
+                        data.extend(chunk)
+                truncated = len(data) > LOG_LIMIT
+                if not truncated and proc.wait(timeout=max(0, deadline - time.monotonic())):
+                    raise Problem(503, 'Docker logs unavailable')
+            except subprocess.TimeoutExpired as exc:
+                raise Problem(503, 'Docker logs timed out') from exc
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+        return {'logs': data[:LOG_LIMIT].decode('utf-8', errors='replace'), 'truncated': truncated}
 
     def _ready(self, model):
         try:
