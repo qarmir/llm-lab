@@ -28,16 +28,21 @@ case "${SWIFT_QUANT:-GSQ-RCO-IQ3_S}" in
     GGUF="$MODEL_ID.gguf"
     GGUF_SHA256=a3e5049256829ec319faff0ac099305a731f121797f21d431438432c1f8f84fd
     ;;
-  Q4_K_M)
-    default_name=swift-qwen4-strata-q4-k-m
-    MODEL_ID='Swift-Qwen4-35B-A3B-Q4_K_M'
+  Q4_K_M|Q4_K_XL)
+    if [[ "$SWIFT_QUANT" == Q4_K_M ]]; then
+      default_name=swift-qwen4-strata-q4-k-m
+      GGUF_SHA256=0ff258f1acaa79f95d713c1e2b9fdb20bbe8d149ec5928cb4d30a5882916961a
+    else
+      default_name=swift-qwen4-strata-q4-k-xl
+      GGUF_SHA256=c0b1a1570b8bb9bc44d91f6b7782e509ca9dedd73da0858c1530a78b507df712
+    fi
+    MODEL_ID="Swift-Qwen4-35B-A3B-$SWIFT_QUANT"
     # Shard 2 is byte-identical to $PLE. The converter reads only shard 1;
     # the engine opens the shared table explicitly through --ple-gguf.
-    GGUF="Q4_K_M/$MODEL_ID-00001-of-00002.gguf"
-    GGUF_SHA256=0ff258f1acaa79f95d713c1e2b9fdb20bbe8d149ec5928cb4d30a5882916961a
-    RUNTIME+=/Q4_K_M
+    GGUF="$SWIFT_QUANT/$MODEL_ID-00001-of-00002.gguf"
+    RUNTIME+="/$SWIFT_QUANT"
     ;;
-  *) echo 'SWIFT_QUANT must be GSQ-RCO-IQ3_S or Q4_K_M' >&2; exit 2 ;;
+  *) echo 'SWIFT_QUANT must be GSQ-RCO-IQ3_S, Q4_K_M or Q4_K_XL' >&2; exit 2 ;;
 esac
 NAME="${NAME:-$default_name}"
 export HF_HUB_DISABLE_TELEMETRY=1 HF_XET_TELEMETRY_ENABLED=0 DO_NOT_TRACK=1

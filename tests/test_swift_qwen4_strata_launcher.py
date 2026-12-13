@@ -7,7 +7,8 @@ import unittest
 
 
 LAUNCHER = Path(__file__).resolve().parents[1] / 'launchers/docker/swift-qwen4-strata.sh'
-Q4_LAUNCHER = LAUNCHER.with_name('swift-qwen4-strata-q4-k-m.sh')
+Q4_M_LAUNCHER = LAUNCHER.with_name('swift-qwen4-strata-q4-k-m.sh')
+Q4_XL_LAUNCHER = LAUNCHER.with_name('swift-qwen4-strata-q4-k-xl.sh')
 
 
 class SwiftQwen4StrataLauncherTests(unittest.TestCase):
@@ -33,15 +34,20 @@ class SwiftQwen4StrataLauncherTests(unittest.TestCase):
         self.assertEqual(config['drafting'], 'off')
         self.assertNotIn('--draft', config['args'])
 
-    def test_q4_k_m_has_its_own_pack_and_keeps_dflash2_and_context(self):
-        config = self.config(launcher=Q4_LAUNCHER)
-        args = config['args']
+    def test_q4_variants_have_separate_packs_and_keep_dflash2_and_context(self):
         baseline = self.config()['args']
-        self.assertEqual(config['model_name'], 'Swift-Qwen4-35B-A3B-Q4_K_M')
-        self.assertEqual(args[args.index('--max-context') + 1], '655360')
-        self.assertEqual(args[args.index('--draft') + 1], 'dflash2')
-        self.assertNotEqual(args[args.index('--pack') + 1], baseline[baseline.index('--pack') + 1])
-        self.assertEqual(args[args.index('--ple-gguf') + 1], baseline[baseline.index('--ple-gguf') + 1])
+        packs = {baseline[baseline.index('--pack') + 1]}
+        for launcher, quant in ((Q4_M_LAUNCHER, 'Q4_K_M'), (Q4_XL_LAUNCHER, 'Q4_K_XL')):
+            with self.subTest(quant=quant):
+                config = self.config(launcher=launcher)
+                args = config['args']
+                pack = args[args.index('--pack') + 1]
+                self.assertEqual(config['model_name'], f'Swift-Qwen4-35B-A3B-{quant}')
+                self.assertEqual(args[args.index('--max-context') + 1], '655360')
+                self.assertEqual(args[args.index('--draft') + 1], 'dflash2')
+                self.assertNotIn(pack, packs)
+                packs.add(pack)
+                self.assertEqual(args[args.index('--ple-gguf') + 1], baseline[baseline.index('--ple-gguf') + 1])
 
     def test_launch_requires_native_experts_before_docker_run(self):
         config = self.config()
