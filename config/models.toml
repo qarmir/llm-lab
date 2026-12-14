@@ -4,7 +4,7 @@ container_name = "lab-deepseek"
 api_id = "deepseek-v4.1-flash"
 startup_timeout_seconds = 5400
 
-[models."qwen3.8-27b-fp8"]
+[models."Qwen/Qwen3.8-27B-FP8"]
 launcher = "launchers/docker/qwen3.8-27B-FP8-docker.sh"
 container_name = "lab-qwen38"
 api_id = "Qwen/Qwen3.8-27B-FP8"
@@ -16,31 +16,31 @@ container_name = "lab-inkling"
 api_id = "inkling-2-mini-w4a16"
 startup_timeout_seconds = 1200
 
-[models."qwen4-strata"]
+[models."Qwen4-35B-A3B-GSQ-RCO-IQ3_S"]
 launcher = "launchers/docker/qwen4-strata.sh"
 container_name = "lab-qwen4-strata"
 api_id = "Qwen4-35B-A3B-GSQ-RCO-IQ3_S"
 startup_timeout_seconds = 1200
 
-[models."swift-qwen4-strata"]
+[models."Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S"]
 launcher = "launchers/docker/swift-qwen4-strata.sh"
 container_name = "lab-swift-qwen4-strata"
 api_id = "Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S"
 startup_timeout_seconds = 1200
 
-[models."swift-qwen4-strata-q4-k-m"]
+[models."Swift-Qwen4-35B-A3B-Q4_K_M"]
 launcher = "launchers/docker/swift-qwen4-strata-q4-k-m.sh"
 container_name = "lab-swift-qwen4-strata-q4-k-m"
 api_id = "Swift-Qwen4-35B-A3B-Q4_K_M"
 startup_timeout_seconds = 1200
 
-[models."swift-qwen4-strata-q4-k-xl"]
+[models."Swift-Qwen4-35B-A3B-Q4_K_XL"]
 launcher = "launchers/docker/swift-qwen4-strata-q4-k-xl.sh"
 container_name = "lab-swift-qwen4-strata-q4-k-xl"
 api_id = "Swift-Qwen4-35B-A3B-Q4_K_XL"
 startup_timeout_seconds = 1200
 
-[models."qwen3-8b"]
+[models."Qwen/Qwen3-8B"]
 launcher = "launchers/docker/qwen3-8b.sh"
 container_name = "lab-qwen3-8b"
 api_id = "Qwen/Qwen3-8B"

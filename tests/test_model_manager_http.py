@@ -1,12 +1,14 @@
 import http.client
 import json
 import os
+import tempfile
 import threading
 import time
 import unittest
 from contextlib import contextmanager
 from email.message import Message
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 from model_manager import Manager, Model
@@ -181,12 +183,22 @@ class HTTPTest(unittest.TestCase):
         models = load_models(ROOT / 'config/models.toml')
         self.assertEqual({key: model.api_id for key, model in models.items()}, {
             'deepseek-v4.1-flash': 'deepseek-v4.1-flash',
-            'qwen3.8-27b-fp8': 'Qwen/Qwen3.8-27B-FP8',
+            'Qwen/Qwen3.8-27B-FP8': 'Qwen/Qwen3.8-27B-FP8',
             'inkling-2-mini-w4a16': 'inkling-2-mini-w4a16',
-            'qwen4-strata': 'Qwen4-35B-A3B-GSQ-RCO-IQ3_S',
-            'swift-qwen4-strata': 'Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S',
-            'swift-qwen4-strata-q4-k-m': 'Swift-Qwen4-35B-A3B-Q4_K_M',
-            'swift-qwen4-strata-q4-k-xl': 'Swift-Qwen4-35B-A3B-Q4_K_XL',
-            'qwen3-8b': 'Qwen/Qwen3-8B',
+            'Qwen4-35B-A3B-GSQ-RCO-IQ3_S': 'Qwen4-35B-A3B-GSQ-RCO-IQ3_S',
+            'Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S': 'Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S',
+            'Swift-Qwen4-35B-A3B-Q4_K_M': 'Swift-Qwen4-35B-A3B-Q4_K_M',
+            'Swift-Qwen4-35B-A3B-Q4_K_XL': 'Swift-Qwen4-35B-A3B-Q4_K_XL',
+            'Qwen/Qwen3-8B': 'Qwen/Qwen3-8B',
             'kimi-k3.1-pro-iq1-s': 'kimi-k3.1-pro-iq1-s',
         })
+
+    def test_registry_key_must_match_api_id(self):
+        source = (ROOT / 'config/models.toml').read_text()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'models.toml'
+            path.write_text(source.replace('[models."inkling-2-mini-w4a16"]',
+                                           '[models."inkling-old-name"]', 1))
+            with self.assertRaises(ValueError) as ctx:
+                load_models(path)
+            self.assertIn('registry key must match api_id', str(ctx.exception))

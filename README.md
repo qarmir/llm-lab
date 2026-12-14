@@ -31,7 +31,7 @@ bash launchers/docker/deepseek-v4.1-flash.sh --print-config
 
 From the repository root, run `python3 -m model_manager` (Python 3.11+, access to the local Docker daemon). The control API listens on `0.0.0.0:8001`; the selected model serves its own OpenAI-compatible API on `0.0.0.0:8000`. Model discovery, leases, and inference do not require a key. Prepare weights and images separately before requesting a model.
 
-1. `GET /models` lists registered IDs. Request a lease with `POST /leases` and a JSON body such as `{"model":"qwen3.8-27b-fp8","ttl_seconds":3600}`.
+1. `GET /models` lists registered IDs. Registry keys equal the served `api_id`, so a lease request uses the API model ID directly: `POST /leases` with a JSON body such as `{"model":"Qwen/Qwen3.8-27B-FP8","ttl_seconds":3600}`.
 2. Poll `GET /leases/{id}` until `ready` or `failed`. When ready, send inference requests to port `8000` using the returned `api_model_id`. `ready` verifies the selected model's `/v1/models` response; it does not run a generation probe.
 3. Renew with `POST /leases/{id}/renew` (same `ttl_seconds` field) or release with `DELETE /leases/{id}`. A lease starts counting down immediately, including during startup. Same-model clients can hold independent leases. A different model gets `409` while the slot is leased or starting.
 

@@ -37,6 +37,8 @@ def load_models(path):
         name = row['container_name']
         if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,48}', name):
             raise ValueError(f'{model_id}: invalid Docker name prefix')
+        if model_id != row['api_id']:
+            raise ValueError(f'{model_id}: registry key must match api_id')
         models[model_id] = Model(model_id, launcher, name, row['api_id'], timeout)
     return models
 
