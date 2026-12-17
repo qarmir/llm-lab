@@ -185,6 +185,7 @@ class HTTPTest(unittest.TestCase):
             'deepseek-v4.1-flash': 'deepseek-v4.1-flash',
             'deepseek-v4.1-flash-1214': 'deepseek-v4.1-flash-1214',
             'deepseek-v4.1-flash-1214-ud-iq1-m': 'deepseek-v4.1-flash-1214-ud-iq1-m',
+            'deepseek-v4.1-flash-1214-ud-q2-k-xl': 'deepseek-v4.1-flash-1214-ud-q2-k-xl',
             'Qwen/Qwen3.8-27B-FP8': 'Qwen/Qwen3.8-27B-FP8',
             'inkling-2-mini-w4a16': 'inkling-2-mini-w4a16',
             'Qwen4-35B-A3B-GSQ-RCO-IQ3_S': 'Qwen4-35B-A3B-GSQ-RCO-IQ3_S',

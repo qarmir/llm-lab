@@ -16,6 +16,12 @@ container_name = "lab-deepseek-1214-ud-iq1-m"
 api_id = "deepseek-v4.1-flash-1214-ud-iq1-m"
 startup_timeout_seconds = 5400
 
+[models."deepseek-v4.1-flash-1214-ud-q2-k-xl"]
+launcher = "launchers/docker/deepseek-v4.1-flash-1214-ud-q2-k-xl-maya.sh"
+container_name = "lab-deepseek-1214-ud-q2-k-xl"
+api_id = "deepseek-v4.1-flash-1214-ud-q2-k-xl"
+startup_timeout_seconds = 5400
+
 [models."Qwen/Qwen3.8-27B-FP8"]
 launcher = "launchers/docker/qwen3.8-27B-FP8-docker.sh"
 container_name = "lab-qwen38"
