@@ -34,14 +34,14 @@ bind=${BIND:-0.0.0.0}
 port=${PORT:-8000}
 
 die() { printf '[kimi] %s\n' "$*" >&2; exit 1; }
-usage() { printf '%s\n' 'Usage: kimi-k3.1-pro-iq1-s.sh [--pull-image | --prepare | --print-config]'; }
+usage() { printf '%s\n' 'Usage: kimi-k3.1-pro-iq1-s.sh [--build | --prepare | --print-config]'; }
 [[ $# -le 1 ]] || die "$(usage)"
 mode=${1:-launch}
 case "$mode" in
   --help|-h) usage; exit 0 ;;
-  --pull-image)
+  --build|--pull-image)
     docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image"
-    exit ;;
+    exit 0 ;;
   --print-config|--prepare|launch) ;;
   *) die "$(usage)" ;;
 esac
@@ -95,7 +95,7 @@ if [[ "$mode" == --prepare ]]; then
 fi
 
 (( needed == 0 )) || die 'Missing or incomplete GGUF shards. Run --prepare on the host.'
-docker image inspect "$image" >/dev/null 2>&1 || die 'Missing local image. Run --pull-image on the host.'
+docker image inspect "$image" >/dev/null 2>&1 || die 'Missing local image. Run --build on the host.'
 [[ $(docker info --format '{{.CgroupVersion}} {{.SwapLimit}}') == '2 true' ]] || die 'RAM-only launch requires Docker cgroup v2 with swap limits.'
 
 read -r total_kib available_kib < <(awk '/^MemTotal:/ {t=$2} /^MemAvailable:/ {a=$2} END {print t,a}' /proc/meminfo)

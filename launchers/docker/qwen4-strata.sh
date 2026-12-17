@@ -17,20 +17,20 @@ NAME="${NAME:-qwen4-strata}"
 JOBS="${JOBS:-8}"
 CUDA_IMAGE="${CUDA_IMAGE:-nvidia/cuda:12.8.1-devel-ubuntu24.04}"
 export HF_HUB_DISABLE_TELEMETRY=1 HF_XET_TELEMETRY_ENABLED=0 DO_NOT_TRACK=1
-case "${1:-launch}" in launch|--prepare) ;; *) echo "Usage: qwen4-strata.sh [--prepare]" >&2; exit 1;; esac
-case "$QUANT" in IQ3_S|IQ3_XXS) ;; *) echo 'Unsupported QUANT' >&2; exit 1;; esac
-case "$DRAFT" in dflash2|off) ;; *) echo 'DRAFT must be dflash2 or off' >&2; exit 1;; esac
-[[ "$CTX" =~ ^[0-9]+$ ]] && (( CTX > 0 && CTX <= 1048576 )) || exit 1
+usage() { printf '%s\n' 'Usage: qwen4-strata.sh [--build | --prepare]'; }
+mode=${1:-launch}
+case "$mode" in
+  -h|--help) usage; exit 0 ;;
+  launch|--build|--prepare) ;;
+  *) usage >&2; exit 1 ;;
+esac
 COMMIT="$REF"
 IMAGE="strata-sm86:${COMMIT:0:12}"
 RUNTIME="$ROOT/runtime/$COMMIT/$QUANT"
 NG='ngram/Qwen4-35B-A3B-ngram-BF16.gguf'
 
-if [[ ${1:-launch} == --prepare ]]; then
-  mkdir -p "$ROOT"
-  ROOT=$(realpath -e -- "$ROOT")
-  RUNTIME="$ROOT/runtime/$COMMIT/$QUANT"
-  cloned=0
+build_image() {
+  local cloned=0 repo_status repo_head
   if [[ ! -d "$REPO/.git" ]]; then
     mkdir -p -- "$(dirname -- "$REPO")"
     git clone https://github.com/alesha-pro/Strata.git "$REPO"
@@ -52,8 +52,8 @@ if [[ ${1:-launch} == --prepare ]]; then
   [[ $repo_head == "$COMMIT" && -z $repo_status ]] || {
     echo "Expected a clean Strata checkout at $COMMIT" >&2; exit 1;
   }
-if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
-  docker build --build-arg CUDA_IMAGE="$CUDA_IMAGE" --build-arg JOBS="$JOBS" -t "$IMAGE" -f - "$REPO" <<'DOCKER'
+  if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+    docker build --build-arg CUDA_IMAGE="$CUDA_IMAGE" --build-arg JOBS="$JOBS" -t "$IMAGE" -f - "$REPO" <<'DOCKER'
 ARG CUDA_IMAGE
 FROM ${CUDA_IMAGE}
 ARG JOBS=8
@@ -65,7 +65,25 @@ WORKDIR /opt/strata
 COPY . .
 RUN cmake -S engine -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSTRATA_ENABLE_CUDA=ON -DSTRATA_NATIVE_EXPERTS=ON -DSTRATA_BUILD_TESTS=OFF -DCMAKE_CUDA_ARCHITECTURES=86 -DSTRATA_GEOMETRY=q4_lite -DSTRATA_WINDOW_MAX_T=64 && cmake --build build --target strata -j "$JOBS"
 DOCKER
+  fi
+}
+
+if [[ "$mode" == --build ]]; then
+  if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+    build_image
+  fi
+  exit 0
 fi
+
+case "$QUANT" in IQ3_S|IQ3_XXS) ;; *) echo 'Unsupported QUANT' >&2; exit 1;; esac
+case "$DRAFT" in dflash2|off) ;; *) echo 'DRAFT must be dflash2 or off' >&2; exit 1;; esac
+[[ "$CTX" =~ ^[0-9]+$ ]] && (( CTX > 0 && CTX <= 1048576 )) || exit 1
+
+if [[ "$mode" == --prepare ]]; then
+mkdir -p "$ROOT"
+ROOT=$(realpath -e -- "$ROOT")
+RUNTIME="$ROOT/runtime/$COMMIT/$QUANT"
+build_image
 BASE="Qwen4-35B-A3B-GSQ-RCO-${QUANT}"
 MODEL_REPO='ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF'
 MODEL_REV=5ad37d0645bfce69cab202c1077fad1243e25bed
@@ -111,7 +129,7 @@ exit 0
 fi
 
 ROOT=$(realpath -e -- "$ROOT")
-docker image inspect "$IMAGE" >/dev/null || { echo 'Run qwen4-strata.sh --prepare first.' >&2; exit 1; }
+docker image inspect "$IMAGE" >/dev/null || { echo 'Missing engine image. Run --build first.' >&2; exit 1; }
 for file in "runtime/$COMMIT/$QUANT/"{trunk.gguf,pack/index.txt,pack/dense.bin,tokenizer/vocab.json} "$NG" expert-profile-40x256.bin; do
   [[ -s "$ROOT/$file" ]] || { echo "Missing $ROOT/$file; run --prepare first." >&2; exit 1; }
 done

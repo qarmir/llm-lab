@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Exact model, image and serving arguments from:
 # https://enterprise.stormbpmn.com/en/ai/self-hosted-llm/deploy-vllm.html#docker-compose-yml
-# Prepare-only: executing this file downloads the image/weights and starts vLLM.
+# --build pulls the reference image; normal launch applies the patch and starts vLLM.
 # NVFP4 hardware/runtime compatibility must be checked before use (RTX 3090
 # does not provide native NVFP4). No automatic FP8/model substitution is made.
 # API listens on all host IPv4 interfaces; nginx is not started.
@@ -11,6 +11,17 @@ set -euo pipefail
 # Optional: export HF_TOKEN in the calling shell; never put it in this file.
 
 LLM_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+IMAGE=vllm/vllm-openai:v0.27.1
+usage() { printf '%s\n' 'Usage: qwen3.8-27B-NVFP4-storm.sh [--build]'; }
+case "${1:-}" in
+    --help|-h) usage; exit 0 ;;
+    --build)
+        docker image inspect "$IMAGE" >/dev/null 2>&1 || docker pull "$IMAGE"
+        exit 0 ;;
+    '') ;;
+    *) usage >&2; exit 1 ;;
+esac
+
 for tool in docker curl python3; do
     command -v "$tool" >/dev/null 2>&1 || { printf 'Missing dependency: %s\n' "$tool" >&2; exit 1; }
 done
@@ -58,7 +69,7 @@ docker run --rm --name qwen3.8-27b-storm \
     -v "$WORK/pr-48375.patch:/tmp/pr-48375.patch:ro" \
     -p 0.0.0.0:8000:8000 \
     --entrypoint /bin/sh \
-    vllm/vllm-openai:v0.27.1 -c '
+    "$IMAGE" -c '
 set -eu
 TARGET=/usr/local/lib/python3.12/dist-packages
 FILE=$TARGET/vllm/v1/core/single_type_kv_cache_manager.py

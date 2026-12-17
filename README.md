@@ -71,6 +71,18 @@ sudo docker run --rm --gpus all ubuntu:24.04 nvidia-smi
 
 `--print-config` shows the requested package versions and NVIDIA APT source without making changes. The installer exits if the local Docker daemon has running containers or APT cannot resolve the exact versions. The last command pulls a small Ubuntu image and checks that the container can see the GPUs. To run Docker without `sudo`, grant your account access to the local Docker socket before running the launchers.
 
+### Prepare inference images
+
+From the repository root, run `bash launchers/docker/<launcher>.sh --build` for each model you plan to serve. `--build` builds the local engine image or pulls the launcher’s prebuilt image from its registry. It does not download model weights, prepare weight packs, or start inference. For example:
+
+```sh
+bash launchers/docker/deepseek-v4.1-flash-1214-ud-q3-k-xl.sh --build
+bash launchers/docker/swift-qwen4-strata-q5-k-xl.sh --build
+bash launchers/docker/qwen3.8-27B-FP8-docker.sh --build
+```
+
+Qwen4 Strata and all Swift Qwen4 Strata variants share one engine image. If the weights or packs are missing, use the launcher’s `--prepare` mode where available. The Qwen3.8 FP8 launcher expects its weights in `huggingface/`.
+
 ### Prepare and start LLM Lab
 
 On a fresh host, prepare Inkling before starting Compose (requires Git, Docker, Python 3.11+, and the Hugging Face `hf` CLI for a download):

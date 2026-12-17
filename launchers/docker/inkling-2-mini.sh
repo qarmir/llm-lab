@@ -22,9 +22,13 @@ mode=${1:-launch}
 [[ $# -le 1 ]] || die 'Expected at most one argument.'
 case "$mode" in
   --help|-h)
-    printf '%s\n' 'Usage: inkling-2-mini.sh [--prepare]' \
+    printf '%s\n' 'Usage: inkling-2-mini.sh [--build | --prepare]' \
+      '  --build     Pull the pinned vLLM image if missing.' \
       '  --prepare   Fetch and verify pinned weights, overlay and image on the host.' \
       '  no args     Start from local assets without downloads or builds.'
+    exit 0 ;;
+  --build)
+    docker image inspect "$IMAGE" >/dev/null 2>&1 || docker pull "$IMAGE"
     exit 0 ;;
   launch|--prepare) ;;
   *) die 'Unknown argument. See --help.' ;;
@@ -94,7 +98,7 @@ else
 fi
 MODEL_DIR=$(realpath -e -- "$MODEL_DIR")
 REPO_DIR=$(realpath -e -- "$REPO_DIR")
-docker image inspect "$IMAGE" >/dev/null || die 'Run --prepare on the host.'
+docker image inspect "$IMAGE" >/dev/null || die 'Missing local image. Run --build on the host.'
 labels=()
 if [[ -n "${LLM_MANAGER_OWNER:-}" ]]; then labels+=(--label "llm.lab.manager.owner=$LLM_MANAGER_OWNER"); fi
 base=/usr/local/lib/python3.14/dist-packages/vllm/models/inkling2

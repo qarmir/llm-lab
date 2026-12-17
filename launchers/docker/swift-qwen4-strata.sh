@@ -15,6 +15,10 @@ DRAFT_CAP="${DRAFT_CAP:-}"
 
 ENGINE_REV=ab483d06eab83801b239c427a473a5d9dbd02dab
 IMAGE="strata-sm86:${ENGINE_REV:0:12}"
+if [[ ${1:-} == --build ]]; then
+  exec bash "$LAB_ROOT/launchers/docker/qwen4-strata.sh" --build
+fi
+
 MODEL_REPO='ukisai/Swift-Qwen4-35B-A3B-GGUF'
 MODEL_REV=660ec6cb76afef682697c24d03c331ee2d9c0d05
 PLE='engram/Swift-Qwen4-35B-A3B-engram-IQ4_NL.gguf_file'
@@ -61,7 +65,7 @@ esac
 NAME="${NAME:-$default_name}"
 export HF_HUB_DISABLE_TELEMETRY=1 HF_XET_TELEMETRY_ENABLED=0 DO_NOT_TRACK=1
 
-usage() { echo "Usage: $default_name.sh [--prepare|--print-config]"; }
+usage() { echo "Usage: $default_name.sh [--build | --prepare | --print-config]"; }
 case "${1:-launch}" in
   -h|--help) usage; exit 0 ;;
   launch|--prepare|--print-config) ;;
@@ -103,7 +107,7 @@ if [[ ${1:-} == --print-config ]]; then
   exit 0
 fi
 if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
-  echo "Missing $IMAGE; prepare the pinned engine with qwen4-strata.sh --prepare first." >&2
+  echo "Missing $IMAGE; run $default_name.sh --build first." >&2
   exit 1
 fi
 

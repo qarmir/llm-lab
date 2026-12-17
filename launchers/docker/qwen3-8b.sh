@@ -22,12 +22,16 @@ manifest=(
   'LICENSE 11343 -'
 )
 die() { printf '[qwen3-8b] %s\n' "$*" >&2; exit 1; }
-[[ $# -le 1 ]] || die 'Usage: qwen3-8b.sh [--prepare]'
+usage() { printf '%s\n' 'Usage: qwen3-8b.sh [--build | --prepare]'; }
+[[ $# -le 1 ]] || die "$(usage)"
 mode=${1:-launch}
 case "$mode" in
-  --help|-h) printf '%s\n' 'Usage: qwen3-8b.sh [--prepare]'; exit 0 ;;
+  --help|-h) usage; exit 0 ;;
+  --build)
+    docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image"
+    exit 0 ;;
   launch|--prepare) ;;
-  *) die 'Usage: qwen3-8b.sh [--prepare]' ;;
+  *) die "$(usage)" ;;
 esac
 
 files=()
@@ -60,7 +64,7 @@ if [[ "$mode" == --prepare ]]; then
   exit 0
 fi
 (( needed == 0 )) || die 'Missing or incomplete model files. Run --prepare on the host.'
-docker image inspect "$image" >/dev/null 2>&1 || die 'Missing local image. Run --prepare on the host.'
+docker image inspect "$image" >/dev/null 2>&1 || die 'Missing local image. Run --build on the host.'
 labels=()
 if [[ -n ${LLM_MANAGER_OWNER:-} ]]; then labels+=(--label "llm.lab.manager.owner=$LLM_MANAGER_OWNER"); fi
 exec docker run --detach --init --pull=never --name "${NAME:-qwen3-8b}" "${labels[@]}" \

@@ -12,6 +12,17 @@ set -euo pipefail
 # - Thinking is disabled by default for speed/direct answers, matching the old qwen3.6 200K script.
 
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
+IMAGE=vllm/vllm-openai:v0.32.0
+usage() { printf '%s\n' 'Usage: qwen3.8-27B-FP8-docker.sh [--build]'; }
+case "${1:-}" in
+  --help|-h) usage; exit 0 ;;
+  --build)
+    docker image inspect "$IMAGE" >/dev/null 2>&1 || docker pull "$IMAGE"
+    exit 0 ;;
+  '') ;;
+  *) usage >&2; exit 1 ;;
+esac
+
 PORT="${PORT:-8000}"
 BIND="${BIND:-0.0.0.0}"
 NAME="${NAME:-qwen38-mtp}"
@@ -28,7 +39,7 @@ docker run --detach --init --pull=never \
   -p "$BIND:$PORT:8000" \
   -e HF_HUB_OFFLINE=1 \
   --mount "type=bind,source=$HF_CACHE,target=/root/.cache/huggingface,readonly" \
-  vllm/vllm-openai:v0.32.0 \
+  "$IMAGE" \
   Qwen/Qwen3.8-27B-FP8 \
   --served-model-name Qwen/Qwen3.8-27B-FP8 \
   --tensor-parallel-size 2 \
