@@ -57,6 +57,22 @@ Run the tests with `python3 -m unittest discover -s tests -v`.
 
 ## Docker Compose
 
+### Install Docker on a new GPU VM
+
+On Ubuntu 24.04 (amd64), use [`scripts/install-docker-nvidia.sh`](scripts/install-docker-nvidia.sh) to reproduce the lab host's Docker Engine, Compose, Buildx, and NVIDIA Container Toolkit installation. The script uses Ubuntu's APT repositories (`main` and `universe`, including `noble-updates`) and NVIDIA's stable APT repository. It installs exact package versions and registers the `nvidia` runtime with Docker. It does not install the NVIDIA driver or change GPU passthrough settings.
+
+With the guest NVIDIA driver working (`nvidia-smi`), run from the repository root:
+
+```sh
+bash scripts/install-docker-nvidia.sh --print-config
+sudo bash scripts/install-docker-nvidia.sh
+sudo docker run --rm --gpus all ubuntu:24.04 nvidia-smi
+```
+
+`--print-config` shows the requested package versions and NVIDIA APT source without making changes. The installer exits if the local Docker daemon has running containers or APT cannot resolve the exact versions. The last command pulls a small Ubuntu image and checks that the container can see the GPUs. To run Docker without `sudo`, grant your account access to the local Docker socket before running the launchers.
+
+### Prepare and start LLM Lab
+
 On a fresh host, prepare Inkling before starting Compose (requires Git, Docker, Python 3.11+, and the Hugging Face `hf` CLI for a download):
 
 ```sh
