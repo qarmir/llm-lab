@@ -190,6 +190,7 @@ class HTTPTest(unittest.TestCase):
             'Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S': 'Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S',
             'Swift-Qwen4-35B-A3B-Q4_K_M': 'Swift-Qwen4-35B-A3B-Q4_K_M',
             'Swift-Qwen4-35B-A3B-Q4_K_XL': 'Swift-Qwen4-35B-A3B-Q4_K_XL',
+            'Swift-Qwen4-35B-A3B-Q5_K_XL': 'Swift-Qwen4-35B-A3B-Q5_K_XL',
             'Qwen/Qwen3-8B': 'Qwen/Qwen3-8B',
             'kimi-k3.1-pro-iq1-s': 'kimi-k3.1-pro-iq1-s',
         })

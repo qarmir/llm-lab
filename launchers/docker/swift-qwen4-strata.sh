@@ -10,12 +10,15 @@ KV="${KV:-int8}"
 CHUNK="${CHUNK:-4096}"
 DRAFT="${DRAFT:-dflash2}"
 EFFORT="${EFFORT:-xhigh}"
+SPEC="${SPEC:-2}"
+DRAFT_CAP="${DRAFT_CAP:-}"
 
 ENGINE_REV=ab483d06eab83801b239c427a473a5d9dbd02dab
 IMAGE="strata-sm86:${ENGINE_REV:0:12}"
 MODEL_REPO='ukisai/Swift-Qwen4-35B-A3B-GGUF'
 MODEL_REV=660ec6cb76afef682697c24d03c331ee2d9c0d05
 PLE='engram/Swift-Qwen4-35B-A3B-engram-IQ4_NL.gguf_file'
+PLE_SHA256=419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4
 AUX_REPO='alesha-pro/Qwen4-35B-A3B-GSQ-RCO-Uncensored-GGUF'
 AUX_REV=59f77ab10d7e4ff89294806b0c9d2ca3ab705487
 PROFILE='expert-profile-40x256.bin'
@@ -42,7 +45,18 @@ case "${SWIFT_QUANT:-GSQ-RCO-IQ3_S}" in
     GGUF="$SWIFT_QUANT/$MODEL_ID-00001-of-00002.gguf"
     RUNTIME+="/$SWIFT_QUANT"
     ;;
-  *) echo 'SWIFT_QUANT must be GSQ-RCO-IQ3_S, Q4_K_M or Q4_K_XL' >&2; exit 2 ;;
+  Q5_K_XL)
+    default_name=swift-qwen4-strata-q5-k-xl
+    MODEL_ID="Swift-Qwen4-35B-A3B-$SWIFT_QUANT"
+    GGUF_SHA256=11ca43e5dde00db9f9249f20ccf2215b2781161c6487a26d7352c0f9c01bd1f4
+    # Shard 2 is byte-identical to $PLE (same LFS blob). The converter reads
+    # only shard 1; the engine opens the shared table via --ple-gguf.
+    PLE='engram/Swift-Qwen4-35B-A3B-engram-Q5_1.gguf_file'
+    PLE_SHA256=936673997e4764f046df6db5b59875c26b2b7cd0dfeb4e369458b02bb9c2f25e
+    GGUF="$SWIFT_QUANT/$MODEL_ID-00001-of-00002.gguf"
+    RUNTIME+="/$SWIFT_QUANT"
+    ;;
+  *) echo 'SWIFT_QUANT must be GSQ-RCO-IQ3_S, Q4_K_M, Q4_K_XL or Q5_K_XL' >&2; exit 2 ;;
 esac
 NAME="${NAME:-$default_name}"
 export HF_HUB_DISABLE_TELEMETRY=1 HF_XET_TELEMETRY_ENABLED=0 DO_NOT_TRACK=1
@@ -55,19 +69,23 @@ case "${1:-launch}" in
 esac
 case "$DRAFT" in dflash2|off) ;; *) echo 'DRAFT must be dflash2 or off' >&2; exit 2 ;; esac
 case "$EFFORT" in off|low|high|xhigh) ;; *) echo 'Unsupported EFFORT' >&2; exit 2 ;; esac
+[[ "$SPEC" =~ ^[0-9]+$ ]] && (( SPEC >= 1 && SPEC <= 16 )) || { echo 'Invalid SPEC' >&2; exit 2; }
+[[ -z "$DRAFT_CAP" || ( "$DRAFT_CAP" =~ ^[0-9]+$ && DRAFT_CAP -ge 1 && DRAFT_CAP -le 16 ) ]] || { echo 'Invalid DRAFT_CAP' >&2; exit 2; }
 [[ "$CTX" =~ ^[1-9][0-9]{0,6}$ ]] && (( CTX <= 1048576 )) || { echo 'Invalid CTX' >&2; exit 2; }
 [[ "$GPUS" =~ ^[0-9]+(,[0-9]+)*$ ]] || { echo 'Invalid GPUS' >&2; exit 2; }
 
 config() {
-  python3 - "$RUNTIME" "$MODEL_ID" "$PLE" "$PROFILE" "$DRAFTER" "$CTX" "$GPUS" "$KV" "$CHUNK" "$DRAFT" "$EFFORT" <<'PY'
+  python3 - "$RUNTIME" "$MODEL_ID" "$PLE" "$PROFILE" "$DRAFTER" "$CTX" "$GPUS" "$KV" "$CHUNK" "$DRAFT" "$EFFORT" "$SPEC" "$DRAFT_CAP" <<'PY'
 import json, sys
 from pathlib import Path
-runtime, model, ple, profile, drafter, ctx, gpus, kv, chunk, draft, effort = sys.argv[1:]
+runtime, model, ple, profile, drafter, ctx, gpus, kv, chunk, draft, effort, spec, draft_cap = sys.argv[1:]
 root = Path('/models')
 p = root / runtime
 args = ['--pack', str(p/'pack'), '--native', str(p/'trunk.gguf'), '--native-dense-gguf', str(p/'trunk.gguf'),
         '--ple-gguf', str(root/ple), '--expert-profile', str(root/profile), '--expert-cache', 'auto',
-        '--prefill', chunk, '--max-context', ctx, '--kv', kv, '--vram-reserve-mib', '1024', '--spec', '2']
+        '--prefill', chunk, '--max-context', ctx, '--kv', kv, '--vram-reserve-mib', '1024', '--spec', spec]
+if draft_cap:
+    args += ['--draft-cap', draft_cap]
 if draft == 'dflash2':
     args += ['--draft', 'dflash2', '--draft-model', str(root/drafter), '--draft-fallback', 'none']
 print(json.dumps({'exe': '/opt/strata/build/strata', 'cwd': '/opt/strata', 'model_name': model,
@@ -102,7 +120,7 @@ if [[ ${1:-} == --prepare ]]; then
     cd -- "$ROOT"
     printf '%s  %s\n' \
       "$GGUF_SHA256" "$GGUF" \
-      419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4 "$PLE" \
+      "$PLE_SHA256" "$PLE" \
       b4b6390adf9b89a3f81683632b1d36ad6cce1390d49ba7457a95f330b024ee36 "$PROFILE" | sha256sum -c -
     if [[ "$DRAFT" == dflash2 ]]; then
       printf '%s  %s\n' 5998c27230a728413d0011a3f9522ea9f856b1ccd8d7f078c4a3335b62ff008b "$DRAFTER" | sha256sum -c -
