@@ -13,14 +13,44 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Shell syntax
+      - id: sh
+        name: Shell syntax
         run: git ls-files -z '*.sh' | xargs -0 -r -n1 bash -n
-      - name: Installer config smoke
+      - id: smoke
+        name: Installer config smoke
         run: |
           bash install.sh --help
           bash scripts/install-docker-nvidia.sh --print-config
           bash gpu-fan-controller/install.sh --help
-      - name: Python syntax
+      - id: py
+        name: Python syntax
         run: git ls-files -z '*.py' | xargs -0 -r python3 -m py_compile
-      - name: Unit tests
-        run: python3 -m unittest discover -s tests -v
+      - id: tests
+        name: Unit tests
+        run: |
+          python3 -m unittest discover -s tests -v 2>&1 | tee unittest.log
+          count=$(grep -oE 'Ran [0-9]+ tests' unittest.log | grep -oE '[0-9]+' || echo '?')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          grep -q '^OK' unittest.log
+      - name: Summary
+        if: always()
+        env:
+          SH: ${{ steps.sh.outcome }}
+          SMOKE: ${{ steps.smoke.outcome }}
+          PY: ${{ steps.py.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          TEST_COUNT: ${{ steps.tests.outputs.count }}
+        run: |
+          mark() { if [ "$1" = success ]; then echo '✅ pass'; else echo "❌ $1"; fi; }
+          {
+            echo '## LLM Lab CI'
+            echo
+            echo '| Check | Scope | Result |'
+            echo '| --- | --- | --- |'
+            echo "| Shell syntax | $(git ls-files '*.sh' | wc -l) scripts | $(mark "$SH") |"
+            echo "| Installer smoke | 3 installers (--help / --print-config) | $(mark "$SMOKE") |"
+            echo "| Python syntax | $(git ls-files '*.py' | wc -l) files | $(mark "$PY") |"
+            echo "| Unit tests | ${TEST_COUNT:-?} tests | $(mark "$TESTS") |"
+            echo
+            echo 'Runner: ubuntu-latest, Python 3.12'
+          } >> "$GITHUB_STEP_SUMMARY"
