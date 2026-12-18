@@ -11,6 +11,11 @@ PORT="${PORT:-8000}"
 # Start conservatively; tune after verifying memory usage.
 MOE_CACHE_MIB="${MOE_CACHE_MIB:-32768}"
 MOE_CPU_SHARE="${MOE_CPU_SHARE:-0}"
+# The expert cache requires layer mode. Tensor mode is available without it.
+split_mode=layer
+if [[ "$MOE_CACHE_MIB" == 0 ]]; then
+    split_mode=tensor
+fi
 
 if [[ ! -x "$LLAMA_SERVER" ]]; then
     if command -v llama-server >/dev/null 2>&1; then
@@ -38,6 +43,7 @@ PY
 # Expose both GPUs to llama.cpp.
 export CUDA_DEVICE_ORDER=PCI_BUS_ID
 export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-1,0}"
+export GGML_CUDA_P2P=1
 
 # Hugging Face model cache.
 export LLAMA_CACHE="$LLM_ROOT/llama-cache"
@@ -45,7 +51,7 @@ mkdir -p "$LLAMA_CACHE"
 
 # The first launch downloads both IQ3_S GGUF shards.
 # MoE expert weights live in host RAM, with an
-# actively managed expert cache distributed over both GPUs.
+# actively managed expert cache distributed over both GPUs by default.
 
 exec "$LLAMA_SERVER" \
   --hf-repo ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF \
@@ -57,7 +63,7 @@ exec "$LLAMA_SERVER" \
   --ctx-size "$CTX" \
   --parallel 1 \
   --n-gpu-layers 99 \
-  --split-mode layer \
+  --split-mode "$split_mode" \
   --tensor-split 1,1 \
   --cpu-moe \
   --moe-cache-mib "$MOE_CACHE_MIB" \

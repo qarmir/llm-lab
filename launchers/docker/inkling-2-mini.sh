@@ -118,7 +118,7 @@ if [[ "$mode" == --prepare ]]; then
 fi
 exec docker run --detach --init --pull=never --name "$NAME" "${labels[@]}" \
   --gpus "\"device=$GPUS\"" --ipc=host -p "$BIND:$PORT:8000" \
-  -e NCCL_P2P_LEVEL=NVL -e HF_HUB_OFFLINE=1 \
+  -e "NCCL_P2P_LEVEL=${NCCL_P2P_LEVEL:-PHB}" -e HF_HUB_OFFLINE=1 \
   -v "$MODEL_DIR:/models/model:ro" "${mounts[@]}" "$IMAGE" /models/model \
   --served-model-name inkling-2-mini-w4a16 inkling-2-mini \
   --host 0.0.0.0 --port 8000 \

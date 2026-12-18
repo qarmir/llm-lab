@@ -37,6 +37,7 @@ except (ValueError, OSError) as exc:
 PY
 
 export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0,1}"
+export GGML_CUDA_P2P=1
 export LLAMA_CACHE="${LLAMA_CACHE:-$LLM_ROOT/llama-cache}"
 mkdir -p "$LLAMA_CACHE"
 
@@ -52,7 +53,7 @@ exec "$LLAMA_SERVER" \
     --ctx-size "$CTX" \
     --parallel 1 \
     --n-gpu-layers 99 \
-    --split-mode layer \
+    --split-mode tensor \
     --tensor-split 1,1 \
     --cache-type-k f16 \
     --cache-type-v f16 \

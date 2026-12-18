@@ -65,11 +65,19 @@ if [[ "$mode" == --prepare ]]; then
 fi
 (( needed == 0 )) || die 'Missing or incomplete model files. Run --prepare on the host.'
 docker image inspect "$image" >/dev/null 2>&1 || die 'Missing local image. Run --build on the host.'
+gpus=${GPUS:-${GPU:-0,1}}
+[[ "$gpus" =~ ^[^,]+(,[^,]+)?$ ]] || die 'Set GPUS to one or two GPU identifiers.'
+tp=1
+if [[ "$gpus" == *,* ]]; then
+  [[ "${gpus%,*}" != "${gpus#*,}" ]] || die 'GPUS must name different GPUs.'
+  tp=2
+fi
 labels=()
 if [[ -n ${LLM_MANAGER_OWNER:-} ]]; then labels+=(--label "llm.lab.manager.owner=$LLM_MANAGER_OWNER"); fi
 exec docker run --detach --init --pull=never --name "${NAME:-qwen3-8b}" "${labels[@]}" \
-  --gpus "device=${GPU:-0}" --ipc=host -p "${BIND:-0.0.0.0}:${PORT:-8000}:8000" \
-  -e HF_HUB_OFFLINE=1 -v "$model_dir:/models/qwen3-8b:ro" "$image" /models/qwen3-8b \
+  --gpus "\"device=$gpus\"" --ipc=host -p "${BIND:-0.0.0.0}:${PORT:-8000}:8000" \
+  -e "NCCL_P2P_LEVEL=${NCCL_P2P_LEVEL:-PHB}" -e HF_HUB_OFFLINE=1 \
+  -v "$model_dir:/models/qwen3-8b:ro" "$image" /models/qwen3-8b \
   --served-model-name Qwen/Qwen3-8B --host 0.0.0.0 --port 8000 \
-  --dtype bfloat16 --max-model-len "${CTX:-8192}" --max-num-seqs 1 \
+  --tensor-parallel-size "$tp" --dtype bfloat16 --max-model-len "${CTX:-8192}" --max-num-seqs 1 \
   --gpu-memory-utilization "${GPU_MEMORY_UTILIZATION:-0.90}" --enforce-eager

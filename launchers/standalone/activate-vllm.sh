@@ -25,6 +25,8 @@ source "$VLLM_ROOT/vllm-venv314/bin/activate"
 
 export HF_HOME="$VLLM_ROOT/huggingface"
 export VLLM_CACHE_ROOT="$VLLM_ROOT/vllm-cache"
+# Allow direct NCCL transfers across this host's PCIe host bridge.
+export NCCL_P2P_LEVEL="${NCCL_P2P_LEVEL:-PHB}"
 
 # CUDA Toolkit installed through pip
 export CUDA_HOME="$VIRTUAL_ENV/lib/python3.14/site-packages/nvidia/cu13"

@@ -64,7 +64,7 @@ mkdir -p "$LLM_ROOT/huggingface"
 # sh applies the reference patch fail-closed, then execs vLLM with unchanged args.
 docker run --rm --name qwen3.8-27b-storm \
     --gpus all --shm-size 16gb \
-    -e HF_HUB_ENABLE_HF_TRANSFER=1 -e HF_TOKEN \
+    -e "NCCL_P2P_LEVEL=${NCCL_P2P_LEVEL:-PHB}" -e HF_HUB_ENABLE_HF_TRANSFER=1 -e HF_TOKEN \
     -v "$LLM_ROOT/huggingface:/root/.cache/huggingface" \
     -v "$WORK/pr-48375.patch:/tmp/pr-48375.patch:ro" \
     -p 0.0.0.0:8000:8000 \

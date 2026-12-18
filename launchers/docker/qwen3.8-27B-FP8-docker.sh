@@ -37,7 +37,7 @@ docker run --detach --init --pull=never \
   --gpus all \
   --ipc=host \
   -p "$BIND:$PORT:8000" \
-  -e HF_HUB_OFFLINE=1 \
+  -e "NCCL_P2P_LEVEL=${NCCL_P2P_LEVEL:-PHB}" -e HF_HUB_OFFLINE=1 \
   --mount "type=bind,source=$HF_CACHE,target=/root/.cache/huggingface,readonly" \
   "$IMAGE" \
   Qwen/Qwen3.8-27B-FP8 \

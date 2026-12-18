@@ -34,11 +34,12 @@ with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
 PY
 
 export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0,1}"
+export GGML_CUDA_P2P=1
 export LLAMA_CACHE="$LLM_ROOT/llama-cache"
 mkdir -p "$LLAMA_CACHE"
 
 # First actual launch downloads the Q8_0 GGUF into LLAMA_CACHE.
-# Layer split uses both GPUs; all model layers are requested on GPU.
+# Tensor split uses both GPUs; all model layers are requested on GPU.
 # Runtime VRAM fit and throughput still require a real launch test.
 exec "$LLAMA_SERVER" \
   --hf-repo bartowski/TheDrummer_Artemis-31B-v1.2-GGUF \

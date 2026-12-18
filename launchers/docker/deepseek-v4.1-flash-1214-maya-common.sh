@@ -15,11 +15,6 @@ case "$quant" in
   UD-IQ1_M)
     slug=iq1-m
     parallel=3
-    tp=2
-    # Nine GGUF expert blocks require a 5+4 split across the two GPUs.
-    # The HIP_PEER_AR settings also enable peer transfers in Maya's CUDA build.
-    quant_env='"MAYA_DS4_TP_GGUF_UNEVEN": "1", "MAYA_DS4_TP_ERROR": "1",
-    "MAYA_DS4_HIP_PEER_AR": "1", "MAYA_DS4_HIP_PEER_AR_DECODE": "2"'
     min_ram_gib=264
     shard_manifest=(
       '5782365 0043c09c0d63783321477d5fafd0193f005630fb1c57e949b491e33548cbb183'
@@ -32,8 +27,6 @@ case "$quant" in
   UD-Q2_K_XL)
     slug=q2-k-xl
     parallel=3
-    tp=1
-    quant_env='"DS4_SPLIT": "20,20"'
     min_ram_gib=342
     shard_manifest=(
       '5782365 e26321148a0e05090dd88e49c97b002ab4eb4f1549430bdbc8f5198eb8dd4af2'
@@ -49,6 +42,9 @@ case "$quant" in
 esac
 shift
 
+# Both GGUF quants have nine expert blocks, split 5+4 across the two GPUs.
+# Maya's HIP_PEER_AR settings also cover CUDA.
+tp=2
 pack="$quant/maya-ds4"
 companions=maya-companions
 weights_repo=unsloth/DeepSeek-V4.1-Flash-1214-GGUF
@@ -114,7 +110,11 @@ print_config() {
   "reasoning_effort": "high",
   "thinking_budget": 0,
   "args": ["--pack", "/models/$pack", "--max-context", "$ctx", "--tp", "$tp", "--mmap-experts", "off", "--ssd-cache", "off", "--dspark", "$draft_mode", "--prefill-chunk", "$chunk", "--reserve-mib", "2048", "--verbose"$parallel_args],
-  "env": {$quant_env, "DS4_REQUIRE_ALL_RAM": "1", "DS4_ENGRAM_RAM": "1", "DS4_BORROW": "0", "MAYA_DS4_LATE_MB": "128"}
+  "env": {
+    "MAYA_DS4_TP_GGUF_UNEVEN": "1", "MAYA_DS4_TP_ERROR": "1",
+    "MAYA_DS4_HIP_PEER_AR": "1", "MAYA_DS4_HIP_PEER_AR_DECODE": "2",
+    "DS4_REQUIRE_ALL_RAM": "1", "DS4_ENGRAM_RAM": "1", "DS4_BORROW": "0", "MAYA_DS4_LATE_MB": "128"
+  }
 }
 EOF
 }

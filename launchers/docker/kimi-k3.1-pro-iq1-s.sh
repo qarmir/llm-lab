@@ -57,7 +57,7 @@ import json, sys
 print(json.dumps(dict(repo=repo, revision=revision, engine_revision=engine, image=image,
     model_dir=model_dir, api_id=api_id, quant=quant, shards=int(shards), weights_bytes=int(size),
     context=int(ctx), gpu_layers=int(layers), gpus=gpus, name=name, bind=bind, port=int(port),
-    parallel=1, cpu_moe=True, load_mode="none", lazy_mode="off"), indent=2))
+    parallel=1, cpu_moe=True, split_mode="layer", cuda_p2p=True, load_mode="none", lazy_mode="off"), indent=2))
 ' "$repo" "$revision" "$engine_revision" "$image" "$model_dir" "$api_id" "$quant" "$shards" \
     "$weights_bytes" "$ctx" "$gpu_layers" "$gpus" "$name" "$bind" "$port"
 fi
@@ -110,6 +110,7 @@ if [[ -n ${LLM_MANAGER_OWNER:-} ]]; then labels+=(--label "llm.lab.manager.owner
 
 exec docker run --detach --init --pull never --name "$name" "${labels[@]}" \
   --gpus "\"device=$gpus\"" --memory "$memory_bytes" --memory-swap "$memory_bytes" \
+  -e GGML_CUDA_P2P=1 \
   --publish "$bind:$port:8080" --mount "type=bind,source=$model_dir,target=/models/kimi,readonly" \
   "$image" --model "/models/kimi/${paths[0]}" --alias "$api_id" --host 0.0.0.0 --port 8080 \
   --ctx-size "$ctx" --parallel 1 --batch-size 512 --ubatch-size 128 --jinja \

@@ -76,6 +76,12 @@ moe_cache_mib=${MOE_CACHE_MIB:-0}
 ubatch_size=${UBATCH_SIZE:-960}
 mmproj_device=${MMPROJ_DEVICE-CUDA0}
 gpus=${GPUS:-0,1}
+# Tensor mode cannot use llama.cpp's GPU cache for CPU experts.
+split_mode=layer
+if [[ "$gpus" == *,* && "$moe_cache_mib" == 0 ]]; then
+  split_mode=tensor
+fi
+split_mode=${SPLIT_MODE:-$split_mode}
 name=${NAME:-$default_name}
 bind=${BIND:-0.0.0.0}
 port=${PORT:-8000}
@@ -90,7 +96,8 @@ Usage: deepseek-v4.1-flash-1214-${slug//_/-}.sh [--build | --prepare | --print-c
   no arguments    Start the API in a detached container (weights must be ready).
 
 Settings: CTX=600000 GPU_LAYERS=41 GPUS=0,1 PORT=8000 BIND=0.0.0.0 NAME=$default_name
-TENSOR_SPLIT sets GPU layer proportions (default 50,50; empty uses engine defaults).
+SPLIT_MODE defaults to tensor with multiple GPUs and no MoE cache, otherwise layer.
+TENSOR_SPLIT sets GPU proportions (default 50,50; empty uses engine defaults).
 MOE_CACHE_MIB sets the total VRAM cache for CPU experts across GPUs (default 0).
 UBATCH_SIZE sets the physical prompt-processing batch size (default 960, up to 2048).
 MMPROJ_DEVICE selects the vision device (default CUDA0; empty uses engine defaults).
@@ -110,6 +117,10 @@ case "$mode" in
 esac
 
 [[ "$moe_cache_mib" =~ ^(0|[1-9][0-9]{0,8})$ ]] || die 'MOE_CACHE_MIB must be a non-negative integer in MiB.'
+[[ "$split_mode" == layer || "$split_mode" == tensor ]] || die 'SPLIT_MODE must be layer or tensor.'
+if [[ "$split_mode" == tensor ]]; then
+  [[ "$gpus" == *,* && "$moe_cache_mib" == 0 ]] || die 'Tensor mode requires multiple GPUs and MOE_CACHE_MIB=0.'
+fi
 [[ "$ubatch_size" =~ ^[1-9][0-9]{0,3}$ ]] && (( ubatch_size >= 32 && ubatch_size <= 2048 )) \
   || die 'UBATCH_SIZE must be in 32..2048.'
 
@@ -120,17 +131,17 @@ if [[ "$mode" == --print-config ]]; then
   exec python3 -c '
 import json, sys
 (repo, revision, image, model_dir, api_id, quant, first, dspark, spec, mmproj, size,
- ctx, layers, split, moe_cache, ubatch, mmproj_device, gpus, name, bind, port) = sys.argv[1:]
+ ctx, layers, split, split_mode, moe_cache, ubatch, mmproj_device, gpus, name, bind, port) = sys.argv[1:]
 print(json.dumps(dict(repo=repo, revision=revision, image=image, model_dir=model_dir,
     api_id=api_id, quant=quant, first_shard=first, dspark=dspark if spec != "none" else None, mmproj=mmproj,
     weights_bytes=int(size), context=int(ctx), gpu_layers=int(layers),
-    tensor_split=split or None, moe_cache_mib=int(moe_cache), gpus=gpus,
+    tensor_split=split or None, split_mode=split_mode, cuda_p2p=True, moe_cache_mib=int(moe_cache), gpus=gpus,
     ubatch_size=int(ubatch), mmproj_device=mmproj_device or None,
     name=name, bind=bind, port=int(port), parallel=1,
     load_mode="none", lazy_mode="off", spec=spec, vision=True), indent=2))
 ' "$repo" "$revision" "$image" "$model_dir" "$api_id" "$quant" "$first_shard" \
     "$dspark_file" "$spec" "$mmproj_file" "$weights_bytes" "$ctx" "$gpu_layers" \
-    "$tensor_split" "$moe_cache_mib" "$ubatch_size" "$mmproj_device" "$gpus" \
+    "$tensor_split" "$split_mode" "$moe_cache_mib" "$ubatch_size" "$mmproj_device" "$gpus" \
     "$name" "$bind" "$port"
 fi
 
@@ -197,7 +208,10 @@ labels=()
 if [[ -n ${LLM_MANAGER_OWNER:-} ]]; then
   labels+=(--label "llm.lab.manager.owner=$LLM_MANAGER_OWNER")
 fi
-placement=(--cpu-moe --split-mode layer -ngl "$gpu_layers" --moe-cache-mib "$moe_cache_mib")
+placement=(--cpu-moe --split-mode "$split_mode" -ngl "$gpu_layers" --moe-cache-mib "$moe_cache_mib")
+if [[ "$split_mode" == tensor ]]; then
+  placement+=(--flash-attn on --fit off)
+fi
 if [[ -n "$tensor_split" ]]; then
   placement+=(--tensor-split "$tensor_split")
 fi
@@ -208,6 +222,7 @@ fi
 exec docker run --detach --init --pull=never --name "$name" "${labels[@]}" \
   --gpus "\"device=$gpus\"" --memory "$memory_bytes" --memory-swap "$memory_bytes" \
   --publish "$bind:$port:8080" \
+  -e GGML_CUDA_P2P=1 \
   --mount "type=bind,source=$model_dir,target=/models,readonly" \
   "$image" /usr/local/bin/llama-server \
   --model "/models/$first_shard" --alias "$api_id" \
