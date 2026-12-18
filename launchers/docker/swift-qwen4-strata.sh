@@ -12,6 +12,7 @@ DRAFT="${DRAFT:-dflash2}"
 EFFORT="${EFFORT:-xhigh}"
 SPEC="${SPEC:-2}"
 DRAFT_CAP="${DRAFT_CAP:-}"
+parallel=3
 
 ENGINE_REV=ab483d06eab83801b239c427a473a5d9dbd02dab
 IMAGE="strata-sm86:${ENGINE_REV:0:12}"
@@ -39,6 +40,7 @@ case "${SWIFT_QUANT:-GSQ-RCO-IQ3_S}" in
     if [[ "$SWIFT_QUANT" == Q4_K_M ]]; then
       default_name=swift-qwen4-strata-q4-k-m
       GGUF_SHA256=0ff258f1acaa79f95d713c1e2b9fdb20bbe8d149ec5928cb4d30a5882916961a
+      parallel=1
     else
       default_name=swift-qwen4-strata-q4-k-xl
       GGUF_SHA256=c0b1a1570b8bb9bc44d91f6b7782e509ca9dedd73da0858c1530a78b507df712
@@ -79,10 +81,10 @@ case "$EFFORT" in off|low|high|xhigh) ;; *) echo 'Unsupported EFFORT' >&2; exit 
 [[ "$GPUS" =~ ^[0-9]+(,[0-9]+)*$ ]] || { echo 'Invalid GPUS' >&2; exit 2; }
 
 config() {
-  python3 - "$RUNTIME" "$MODEL_ID" "$PLE" "$PROFILE" "$DRAFTER" "$CTX" "$GPUS" "$KV" "$CHUNK" "$DRAFT" "$EFFORT" "$SPEC" "$DRAFT_CAP" <<'PY'
+  python3 - "$RUNTIME" "$MODEL_ID" "$PLE" "$PROFILE" "$DRAFTER" "$CTX" "$GPUS" "$KV" "$CHUNK" "$DRAFT" "$EFFORT" "$SPEC" "$DRAFT_CAP" "$parallel" <<'PY'
 import json, sys
 from pathlib import Path
-runtime, model, ple, profile, drafter, ctx, gpus, kv, chunk, draft, effort, spec, draft_cap = sys.argv[1:]
+runtime, model, ple, profile, drafter, ctx, gpus, kv, chunk, draft, effort, spec, draft_cap, parallel = sys.argv[1:]
 root = Path('/models')
 p = root / runtime
 args = ['--pack', str(p/'pack'), '--native', str(p/'trunk.gguf'), '--native-dense-gguf', str(p/'trunk.gguf'),
@@ -95,7 +97,7 @@ if draft == 'dflash2':
 print(json.dumps({'exe': '/opt/strata/build/strata', 'cwd': '/opt/strata', 'model_name': model,
                   'arch': 'qwen4exp_q4_lite', 'geometry': 'q4_lite', 'backend': 'cuda',
                   'tokenizer': str(p/'tokenizer'), 'args': args, 'gpu': list(range(len(gpus.split(',')))),
-                  'layer_split': 'auto', 'parallel': 3, 'drafting': draft, 'reasoning_effort': effort,
+                  'layer_split': 'auto', 'parallel': int(parallel), 'drafting': draft, 'reasoning_effort': effort,
                   'reasoning_close_retry': True, 'open_browser': False,
                   'allowed_hosts': ['llm-server.lan', 'localhost', '127.0.0.1'],
                   'env': {'STRATA_NO_ARENA_THP': '1', 'STRATA_GDN_SPLIT': '16', 'STRATA_MOE_SH9': '0'}}))

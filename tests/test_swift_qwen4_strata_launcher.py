@@ -23,6 +23,7 @@ class SwiftQwen4StrataLauncherTests(unittest.TestCase):
         config = self.config()
         args = config['args']
         self.assertEqual(config['model_name'], 'Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S')
+        self.assertEqual(config['parallel'], 3)
         self.assertEqual(config['reasoning_effort'], 'xhigh')
         self.assertEqual(config['drafting'], 'dflash2')
         self.assertEqual(args[args.index('--draft') + 1], 'dflash2')
@@ -37,12 +38,13 @@ class SwiftQwen4StrataLauncherTests(unittest.TestCase):
     def test_q4_variants_have_separate_packs_and_keep_dflash2_and_context(self):
         baseline = self.config()['args']
         packs = {baseline[baseline.index('--pack') + 1]}
-        for launcher, quant in ((Q4_M_LAUNCHER, 'Q4_K_M'), (Q4_XL_LAUNCHER, 'Q4_K_XL')):
+        for launcher, quant, parallel in ((Q4_M_LAUNCHER, 'Q4_K_M', 1), (Q4_XL_LAUNCHER, 'Q4_K_XL', 3)):
             with self.subTest(quant=quant):
                 config = self.config(launcher=launcher)
                 args = config['args']
                 pack = args[args.index('--pack') + 1]
                 self.assertEqual(config['model_name'], f'Swift-Qwen4-35B-A3B-{quant}')
+                self.assertEqual(config['parallel'], parallel)
                 self.assertEqual(args[args.index('--max-context') + 1], '655360')
                 self.assertEqual(args[args.index('--draft') + 1], 'dflash2')
                 self.assertNotIn(pack, packs)
