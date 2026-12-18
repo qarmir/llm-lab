@@ -39,7 +39,7 @@ class SwiftQwen4StrataLauncherTests(unittest.TestCase):
         baseline = self.config()['args']
         packs = {baseline[baseline.index('--pack') + 1]}
         for launcher, quant, parallel, p2p in ((Q4_M_LAUNCHER, 'Q4_K_M', 1, '1'),
-                                               (Q4_XL_LAUNCHER, 'Q4_K_XL', 3, None)):
+                                               (Q4_XL_LAUNCHER, 'Q4_K_XL', 3, '1')):
             with self.subTest(quant=quant):
                 config = self.config(launcher=launcher)
                 args = config['args']

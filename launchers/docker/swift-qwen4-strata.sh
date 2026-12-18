@@ -94,9 +94,8 @@ if draft_cap:
     args += ['--draft-cap', draft_cap]
 if draft == 'dflash2':
     args += ['--draft', 'dflash2', '--draft-model', str(root/drafter), '--draft-fallback', 'none']
-env = {'STRATA_NO_ARENA_THP': '1', 'STRATA_GDN_SPLIT': '16', 'STRATA_MOE_SH9': '0'}
-if model.endswith('-Q4_K_M'):
-    env['STRATA_P2P_HANDOFF'] = '1'
+env = {'STRATA_NO_ARENA_THP': '1', 'STRATA_GDN_SPLIT': '16', 'STRATA_MOE_SH9': '0',
+       'STRATA_P2P_HANDOFF': '1'}
 print(json.dumps({'exe': '/opt/strata/build/strata', 'cwd': '/opt/strata', 'model_name': model,
                   'arch': 'qwen4exp_q4_lite', 'geometry': 'q4_lite', 'backend': 'cuda',
                   'tokenizer': str(p/'tokenizer'), 'args': args, 'gpu': list(range(len(gpus.split(',')))),
