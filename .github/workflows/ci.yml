@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Shell syntax
+        run: git ls-files -z '*.sh' | xargs -0 -r -n1 bash -n
+      - name: Installer config smoke
+        run: |
+          bash install.sh --help
+          bash scripts/install-docker-nvidia.sh --print-config
+          bash gpu-fan-controller/install.sh --help
+      - name: Python syntax
+        run: git ls-files -z '*.py' | xargs -0 -r python3 -m py_compile
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests -v
