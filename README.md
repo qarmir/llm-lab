@@ -16,6 +16,7 @@ Example request: “Use `llm-lab-model-onboarding` to add `publisher/model` to t
 - `launchers/standalone/`: native launchers for manual runs, including the vLLM activation helper.
 - `llm-evals/`: local benchmarks and their configurations.
 - `gpu-fan-controller/`: GPU fan controller and systemd unit. `gpu-fan-test.py` is the standalone fan test.
+- `install.sh`: combined installer for the fan controller and the Docker stack; it delegates to `gpu-fan-controller/install.sh` and `scripts/install-docker-nvidia.sh`.
 - `docs/`: setup notes, including [standalone vLLM setup](docs/vllm-setup.md).
 - `model_manager/` and `config/models.toml`: single-slot Docker model manager and its model allowlist.
 
@@ -70,6 +71,8 @@ sudo docker run --rm --gpus all ubuntu:24.04 nvidia-smi
 ```
 
 `--print-config` shows the requested package versions and NVIDIA APT source without making changes. The installer exits if the local Docker daemon has running containers or APT cannot resolve the exact versions. The last command pulls a small Ubuntu image and checks that the container can see the GPUs. To run Docker without `sudo`, grant your account access to the local Docker socket before running the launchers.
+
+To install the fan controller and the Docker stack in one go, run `sudo bash install.sh` from the repository root; it runs `gpu-fan-controller/install.sh` first, then this script, and fails fast if running containers would block the Docker step. `bash install.sh --help` lists the options (`--start`, `--enable`, `--skip-fan`, `--skip-docker`).
 
 ### Prepare inference images
 
