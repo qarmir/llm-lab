@@ -21,7 +21,7 @@ vllm serve Qwen/Qwen3.8-27B-FP8 \
   --host 0.0.0.0 --port 8000 \
   --gpu-memory-utilization 0.85 \
   --max-model-len 160000 \
-  --max-num-seqs 1 \
+  --max-num-seqs 3 \
   --max-num-batched-tokens 8192 \
   --enable-chunked-prefill \
   --kv-cache-dtype fp8 \

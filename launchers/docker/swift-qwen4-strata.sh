@@ -95,7 +95,7 @@ if draft == 'dflash2':
 print(json.dumps({'exe': '/opt/strata/build/strata', 'cwd': '/opt/strata', 'model_name': model,
                   'arch': 'qwen4exp_q4_lite', 'geometry': 'q4_lite', 'backend': 'cuda',
                   'tokenizer': str(p/'tokenizer'), 'args': args, 'gpu': list(range(len(gpus.split(',')))),
-                  'layer_split': 'auto', 'parallel': 1, 'drafting': draft, 'reasoning_effort': effort,
+                  'layer_split': 'auto', 'parallel': 3, 'drafting': draft, 'reasoning_effort': effort,
                   'reasoning_close_retry': True, 'open_browser': False,
                   'allowed_hosts': ['llm-server.lan', 'localhost', '127.0.0.1'],
                   'env': {'STRATA_NO_ARENA_THP': '1', 'STRATA_GDN_SPLIT': '16', 'STRATA_MOE_SH9': '0'}}))

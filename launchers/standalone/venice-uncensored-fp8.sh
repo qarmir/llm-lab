@@ -14,6 +14,6 @@ exec vllm serve "AskVenice/venice-uncensored" \
   --port 8000 \
   --gpu-memory-utilization 0.90 \
   --max-model-len 32000 \
-  --max-num-seqs 1 \
+  --max-num-seqs 3 \
   --max-num-batched-tokens 8192 \
   --disable-log-stats

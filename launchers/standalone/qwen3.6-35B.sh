@@ -6,7 +6,7 @@ vllm serve Qwen/Qwen3.6-35B-A3B \
   --host 0.0.0.0 --port 8000 \
   --gpu-memory-utilization 0.95 \
   --max-model-len 131072 \
-  --max-num-seqs 1 \
+  --max-num-seqs 3 \
   --max-num-batched-tokens 16536 \
   --enable-auto-tool-choice \
   --tool-call-parser qwen3_coder \
@@ -21,7 +21,7 @@ vllm serve Qwen/Qwen3.6-35B-A3B \
 #  --host 0.0.0.0 --port 8000 \
 #  --gpu-memory-utilization 0.97 \
 #  --max-model-len 256000 \
-#  --max-num-seqs 1 \
+#  --max-num-seqs 3 \
 #  --max-num-batched-tokens 16536 \
 #  --enable-chunked-prefill \
 #  --enable-auto-tool-choice \

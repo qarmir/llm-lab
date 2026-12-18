@@ -137,7 +137,7 @@ print(json.dumps(dict(repo=repo, revision=revision, image=image, model_dir=model
     weights_bytes=int(size), context=int(ctx), gpu_layers=int(layers),
     tensor_split=split or None, split_mode=split_mode, cuda_p2p=True, moe_cache_mib=int(moe_cache), gpus=gpus,
     ubatch_size=int(ubatch), mmproj_device=mmproj_device or None,
-    name=name, bind=bind, port=int(port), parallel=1,
+    name=name, bind=bind, port=int(port), parallel=3, kv_unified=True,
     load_mode="none", lazy_mode="off", spec=spec, vision=True), indent=2))
 ' "$repo" "$revision" "$image" "$model_dir" "$api_id" "$quant" "$first_shard" \
     "$dspark_file" "$spec" "$mmproj_file" "$weights_bytes" "$ctx" "$gpu_layers" \
@@ -231,6 +231,6 @@ exec docker run --detach --init --pull=never --name "$name" "${labels[@]}" \
   "${spec_args[@]}" \
   --load-mode none --lazy-mode off --override-tensor "per_layer_token_embd.weight=CPU" \
   "${placement[@]}" \
-  --ctx-size "$ctx" --ubatch-size "$ubatch_size" --parallel 1 --jinja \
+  --ctx-size "$ctx" --ubatch-size "$ubatch_size" --parallel 3 --kv-unified --jinja \
   --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0 \
   --chat-template-kwargs '{"reasoning_effort":75}'

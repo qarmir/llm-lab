@@ -33,4 +33,4 @@ EOF
 ollama create "$MODEL_NAME" -f "$MODEL_DIR/Modelfile"
 
 # 5) Start the server
-OLLAMA_HOST=0.0.0.0:11434 ollama serve
+OLLAMA_HOST=0.0.0.0:11434 OLLAMA_NUM_PARALLEL="${OLLAMA_NUM_PARALLEL:-3}" ollama serve

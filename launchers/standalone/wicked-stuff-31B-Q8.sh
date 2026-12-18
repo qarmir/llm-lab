@@ -51,7 +51,8 @@ exec "$LLAMA_SERVER" \
     --host "$HOST" \
     --port "$PORT" \
     --ctx-size "$CTX" \
-    --parallel 1 \
+    --parallel 3 \
+    --kv-unified \
     --n-gpu-layers 99 \
     --split-mode tensor \
     --tensor-split 1,1 \

@@ -17,7 +17,7 @@ vllm serve Qwen/Qwen3.6-35B-A3B \
   --host 0.0.0.0 --port 8000 \
   --gpu-memory-utilization 0.95 \
   --max-model-len 262144 \
-  --max-num-seqs 1 \
+  --max-num-seqs 3 \
   --max-num-batched-tokens 16536 \
   --enable-chunked-prefill \
   --kv-cache-dtype fp8 \

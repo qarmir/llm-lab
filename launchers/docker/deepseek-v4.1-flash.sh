@@ -67,11 +67,11 @@ print_config() {
   "model_name": "deepseek-v4.1-flash",
   "tokenizer": "/models/maya-ds4/tokenizer",
   "gpu": [0, 1],
-  "parallel": 1,
+  "parallel": 3,
   "sampling": {"temperature": 1.0, "top_p": 1.0},
   "reasoning_effort": "high",
   "thinking_budget": 0,
-  "args": ["--pack", "/models/maya-ds4", "--max-context", "$CTX", "--tp", "2", "--mmap-experts", "off", "--ssd-cache", "off", "--dspark", "off", "--prefill-chunk", "$CHUNK", "--reserve-mib", "1280", "--verbose"],
+  "args": ["--pack", "/models/maya-ds4", "--max-context", "$CTX", "--tp", "2", "--mmap-experts", "off", "--ssd-cache", "off", "--dspark", "off", "--prefill-chunk", "$CHUNK", "--reserve-mib", "1280", "--verbose", "--parallel", "3"],
   "env": {${late_override}"MAYA_DS4_LATE_FILE": "/var/lib/maya-state/vram-late.txt", "DS4_REQUIRE_ALL_RAM": "1", "DS4_ENGRAM_RAM": "1", "MAYA_DS4_HIP_PEER_AR": "auto", "DS4_AR_P2P": "1"}
 }
 EOF

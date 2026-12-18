@@ -79,5 +79,5 @@ exec docker run --detach --init --pull=never --name "${NAME:-qwen3-8b}" "${label
   -e "NCCL_P2P_LEVEL=${NCCL_P2P_LEVEL:-PHB}" -e HF_HUB_OFFLINE=1 \
   -v "$model_dir:/models/qwen3-8b:ro" "$image" /models/qwen3-8b \
   --served-model-name Qwen/Qwen3-8B --host 0.0.0.0 --port 8000 \
-  --tensor-parallel-size "$tp" --dtype bfloat16 --max-model-len "${CTX:-8192}" --max-num-seqs 1 \
+  --tensor-parallel-size "$tp" --dtype bfloat16 --max-model-len "${CTX:-8192}" --max-num-seqs 3 \
   --gpu-memory-utilization "${GPU_MEMORY_UTILIZATION:-0.90}" --enforce-eager

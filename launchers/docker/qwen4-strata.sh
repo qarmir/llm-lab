@@ -144,7 +144,7 @@ p=Path('/models/runtime')/commit/quant
 args=['--pack',str(p/'pack'),'--native',str(p/'trunk.gguf'),'--native-dense-gguf',str(p/'trunk.gguf'),'--ple-gguf','/models/ngram/Qwen4-35B-A3B-ngram-BF16.gguf','--expert-profile','/models/expert-profile-40x256.bin','--expert-cache','auto','--prefill',chunk,'--max-context',ctx,'--kv',kv,'--vram-reserve-mib','1024','--spec','2']
 if draft=='dflash2':
     args += ['--draft','dflash2','--draft-model','/models/dflash2-q4_0-sel4.pack','--draft-fallback','none']
-cfg={'exe':'/opt/strata/build/strata','cwd':'/opt/strata','model_name':'Qwen4-35B-A3B-GSQ-RCO-'+quant,'geometry':'q4_lite','backend':'cuda','tokenizer':str(p/'tokenizer'),'args':args,'gpu':list(range(len(gpus.split(',')))),'layer_split':'auto','parallel':1,'drafting':draft,'open_browser':False,'allowed_hosts':['llm-server.lan','localhost','127.0.0.1'],'env':{'STRATA_NO_ARENA_THP':'1','STRATA_GDN_SPLIT':'16','STRATA_MOE_SH9':'0'}}
+cfg={'exe':'/opt/strata/build/strata','cwd':'/opt/strata','model_name':'Qwen4-35B-A3B-GSQ-RCO-'+quant,'geometry':'q4_lite','backend':'cuda','tokenizer':str(p/'tokenizer'),'args':args,'gpu':list(range(len(gpus.split(',')))),'layer_split':'auto','parallel':3,'drafting':draft,'open_browser':False,'allowed_hosts':['llm-server.lan','localhost','127.0.0.1'],'env':{'STRATA_NO_ARENA_THP':'1','STRATA_GDN_SPLIT':'16','STRATA_MOE_SH9':'0'}}
 cfg.update({'reasoning_close_retry': True})
 print(json.dumps(cfg))
 PY
