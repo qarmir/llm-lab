@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the GPU 1 NVML fan-curve controller on Ubuntu.
+# Install the NVIDIA GPUs NVML fan-curve controller on Ubuntu.
 set -Eeuo pipefail
 
 usage() {
@@ -37,7 +37,6 @@ src="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 service='gpu1-fan-curve.service'
 dest='/opt/gpu-fan-controller'
 unit="/etc/systemd/system/$service"
-expected_uuid='GPU-aa4fb088-d57c-2d4b-58fd-3a9a1d4dfec2'
 
 for f in "$src/fanctl.py" "$src/$service"; do
   if [[ ! -f "$f" ]]; then
@@ -55,19 +54,18 @@ if [[ ! -d /run/systemd/system ]]; then
   echo 'systemd is not running as system manager' >&2
   exit 1
 fi
-if ! nvidia-smi --query-gpu=uuid --format=csv,noheader | grep -Fxq "$expected_uuid"; then
-  printf 'Target GPU UUID not found: %s\n' "$expected_uuid" >&2
+gpu_count="$(nvidia-smi --query-gpu=uuid --format=csv,noheader 2>/dev/null | grep -c . || true)"
+if (( gpu_count < 1 )); then
+  echo 'No NVIDIA GPUs found' >&2
   exit 1
 fi
-if ! grep -Fq "$expected_uuid" "$src/fanctl.py"; then
-  echo 'GPU UUID mismatch between installer and fanctl.py' >&2
-  exit 1
-fi
+printf 'Detected %s NVIDIA GPU(s), all will be managed.\n' "$gpu_count"
 python3 - "$src/fanctl.py" <<'PY'
 import ast, ctypes, sys
 ast.parse(open(sys.argv[1], encoding='utf-8').read(), filename=sys.argv[1])
 lib = ctypes.CDLL('libnvidia-ml.so.1')
-for name in ('nvmlInit_v2', 'nvmlDeviceGetHandleByUUID', 'nvmlDeviceGetNumFans',
+for name in ('nvmlInit_v2', 'nvmlDeviceGetCount_v2', 'nvmlDeviceGetHandleByIndex_v2',
+             'nvmlDeviceGetUUID', 'nvmlDeviceGetNumFans',
              'nvmlDeviceGetTemperature', 'nvmlDeviceGetFanSpeed_v2',
              'nvmlDeviceSetFanSpeed_v2', 'nvmlDeviceSetDefaultFanSpeed_v2'):
     getattr(lib, name)

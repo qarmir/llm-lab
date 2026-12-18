@@ -1,5 +1,5 @@
 [Unit]
-Description=NVIDIA GPU 1 fan curve via NVML (Wayland independent)
+Description=NVIDIA GPUs fan curve via NVML (Wayland independent)
 After=multi-user.target
 ConditionPathExists=/dev/nvidiactl
 
