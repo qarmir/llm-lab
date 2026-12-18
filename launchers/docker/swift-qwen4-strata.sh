@@ -12,7 +12,7 @@ DRAFT="${DRAFT:-dflash2}"
 EFFORT="${EFFORT:-xhigh}"
 SPEC="${SPEC:-2}"
 DRAFT_CAP="${DRAFT_CAP:-}"
-parallel=3
+parallel=1
 
 ENGINE_REV=ab483d06eab83801b239c427a473a5d9dbd02dab
 IMAGE="strata-sm86:${ENGINE_REV:0:12}"
@@ -40,7 +40,6 @@ case "${SWIFT_QUANT:-GSQ-RCO-IQ3_S}" in
     if [[ "$SWIFT_QUANT" == Q4_K_M ]]; then
       default_name=swift-qwen4-strata-q4-k-m
       GGUF_SHA256=0ff258f1acaa79f95d713c1e2b9fdb20bbe8d149ec5928cb4d30a5882916961a
-      parallel=1
     else
       default_name=swift-qwen4-strata-q4-k-xl
       GGUF_SHA256=c0b1a1570b8bb9bc44d91f6b7782e509ca9dedd73da0858c1530a78b507df712
