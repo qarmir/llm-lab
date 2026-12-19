@@ -195,6 +195,7 @@ class HTTPTest(unittest.TestCase):
             'Swift-Qwen4-35B-A3B-Q5_K_XL': 'Swift-Qwen4-35B-A3B-Q5_K_XL',
             'Qwen/Qwen3-8B': 'Qwen/Qwen3-8B',
             'kimi-k3.1-pro-iq1-s': 'kimi-k3.1-pro-iq1-s',
+            'Muse-Glimmer-1.5-30B-UD-Q4_K_XL': 'Muse-Glimmer-1.5-30B-UD-Q4_K_XL',
         })
 
     def test_registry_key_must_match_api_id(self):
